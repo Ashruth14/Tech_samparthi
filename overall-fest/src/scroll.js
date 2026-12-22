@@ -42,7 +42,32 @@ export function triggerRouteCurtain(label = 'TECH SAMPRATHI 2K27', cb) {
   }, 300);
 }
 
-export function initScrollSystem() {
+export function playHeroEntrance() {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const heroLines = document.querySelectorAll('.hero-anim');
+  if (!heroLines.length) return;
+  if (reducedMotion) {
+    gsap.set(heroLines, { y: 0, opacity: 1, clearProps: 'clipPath' });
+    return;
+  }
+  gsap.killTweensOf(heroLines);
+  gsap.fromTo(
+    heroLines,
+    { y: 40, opacity: 0, clipPath: 'inset(0 0 100% 0)' },
+    {
+      y: 0,
+      opacity: 1,
+      clipPath: 'inset(0 0 0% 0)',
+      duration: 1.0,
+      ease: 'power4.out',
+      stagger: 0.09,
+      delay: 0.12,
+      clearProps: 'clipPath',
+    }
+  );
+}
+
+export function initScrollSystem({ deferHero = false } = {}) {
   const progressBar = document.getElementById('scrollProgressBar');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const parallaxNodes = Array.from(document.querySelectorAll('[data-parallax]'));
@@ -122,22 +147,9 @@ export function initScrollSystem() {
   window.addEventListener('resize', onScroll, { passive: true });
   applyScrollTransforms();
 
-  // GSAP Hero entrance choreography (runs after loader or immediately)
-  const heroLines = document.querySelectorAll('.hero-anim');
-  if (heroLines.length && !reducedMotion) {
-    gsap.fromTo(
-      heroLines,
-      { y: 36, opacity: 0, clipPath: 'inset(0 0 100% 0)' },
-      {
-        y: 0,
-        opacity: 1,
-        clipPath: 'inset(0 0 0% 0)',
-        duration: 0.95,
-        ease: 'power4.out',
-        stagger: 0.08,
-        clearProps: 'clipPath',
-      }
-    );
+  // GSAP Hero entrance choreography (deferred when loader gate is active)
+  if (!deferHero) {
+    playHeroEntrance();
   }
 
   // Animated counters on scroll

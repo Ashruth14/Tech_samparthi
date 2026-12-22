@@ -638,6 +638,10 @@
   grid-column: span 6;
 }
 
+.event-card--full {
+  grid-column: span 12;
+}
+
 .event-card--tall {
   grid-column: span 4;
 }

@@ -390,6 +390,11 @@ export function mountHeroScene(container, { variant = 'fest' } = {}) {
       : null;
   if (visObs) visObs.observe(container);
 
+  // Re-measure cleanly after intro loader unlocks body layout
+  const onTransitionResize = () => onResize();
+  window.setTimeout(onTransitionResize, 200);
+  window.setTimeout(onTransitionResize, 900);
+
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });

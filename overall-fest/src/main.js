@@ -9,7 +9,7 @@ import {
   PAYEE_NAME,
   EVENT_FACULTY_COORDINATORS,
 } from './events.js';
-import { initScrollSystem, initActiveNav, smoothScrollTo, triggerRouteCurtain } from './scroll.js';
+import { initScrollSystem, initActiveNav, smoothScrollTo, triggerRouteCurtain, playHeroEntrance } from './scroll.js';
 import { mountLoadingGate, toggleSound, playChime, isSoundEnabled } from './preloader.js';
 import { initScreenshotPasteWidget } from './screenshot-paste.js';
 import { saveLocalRegistration } from './portal-api.js';
@@ -106,8 +106,11 @@ function renderEventCards(category) {
       let variantClass = '';
       if (category === 'all') {
         if (ev.featured) variantClass = ' event-card--featured';
-        else if (idx === 2 || idx === 5) variantClass = ' event-card--wide';
         else if (idx === 4) variantClass = ' event-card--accent';
+      } else if (keys.length === 1) {
+        variantClass = ' event-card--full';
+      } else if (keys.length === 2 || keys.length === 4) {
+        variantClass = ' event-card--wide';
       }
       return `
         <a class="event-card${variantClass}" href="#${slug}" data-cursor="ENTER">
@@ -1301,7 +1304,7 @@ function legacyCopy(text, cb) {
   cb();
 }
 
-function route() {
+function route(isInitial = false) {
   cleanupScroll();
   cleanupNav();
   cleanupPaste();
@@ -1310,6 +1313,7 @@ function route() {
   clearInterval(countdownTimer);
 
   const hash = location.hash.slice(1);
+  const deferHero = isInitial && document.body.classList.contains('is-locked');
 
   if (hash === 'admin') {
     app.innerHTML = renderAdminShell({
@@ -1320,7 +1324,7 @@ function route() {
     document.title = 'Admin Login | TECH SAMPRATHI 2K27';
     window.scrollTo(0, 0);
     mountAdminPage({ showEventFilter: true });
-    cleanupScroll = initScrollSystem();
+    cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     return;
   }
@@ -1330,7 +1334,7 @@ function route() {
     document.title = `${EVENTS[hash].name} | TECH SAMPRATHI 2K27`;
     bindCommonUI(hash);
     window.scrollTo(0, 0);
-    cleanupScroll = initScrollSystem();
+    cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     const ids = ['about', ...EVENTS[hash].sections.map((s) => s.id), 'payment', 'register'];
     cleanupNav = initActiveNav(ids);
@@ -1344,7 +1348,7 @@ function route() {
       window.scrollTo(0, 0);
     }
     cleanupHero = mountHeroScene(document.getElementById('heroWebgl'), { variant: 'fest' });
-    cleanupScroll = initScrollSystem();
+    cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     cleanupNav = initActiveNav(['overview', 'events', 'matrix', 'contact']);
   }
@@ -1359,6 +1363,9 @@ window.scrollSec = (e, id) => {
 mountLoadingGate({
   edition: 'SYMPOSIUM EDITION // 08 ARENAS',
   onEnter: () => {
+    window.requestAnimationFrame(() => {
+      playHeroEntrance();
+    });
     const hash = location.hash.slice(1);
     if (hash && hash !== 'admin' && !EVENTS[hash]) {
       smoothScrollTo(hash);
@@ -1369,6 +1376,6 @@ mountLoadingGate({
 window.addEventListener('hashchange', () => {
   const hash = location.hash.slice(1);
   const label = EVENTS[hash]?.name || (hash === 'admin' ? 'Admin Console' : 'TECH SAMPRATHI 2K27');
-  triggerRouteCurtain(label, route);
+  triggerRouteCurtain(label, () => route(false));
 });
-route();
+route(true);
