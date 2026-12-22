@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+**/dist/
+
+# Local environment & credentials (never commit)
+.env.local
+.env.*.local
+**/.env.local
+**/.env.*.local
+
+# Local registration data
+.local-data/
+**/.local-data/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

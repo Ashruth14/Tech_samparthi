@@ -1,0 +1,1373 @@
+import './styles/design-system.css';
+import './styles/editorial-upgrade.css';
+import './styles/luxury-polish.css';
+import {
+  EVENTS,
+  EVENT_KEYS,
+  MAIL,
+  UPI_ID,
+  PAYEE_NAME,
+  EVENT_FACULTY_COORDINATORS,
+} from './events.js';
+import { initScrollSystem, initActiveNav, smoothScrollTo, triggerRouteCurtain } from './scroll.js';
+import { mountLoadingGate, toggleSound, playChime, isSoundEnabled } from './preloader.js';
+import { initScreenshotPasteWidget } from './screenshot-paste.js';
+import { saveLocalRegistration } from './portal-api.js';
+import { renderAdminShell, mountAdminPage } from './admin-page.js';
+import { mountHeroScene } from './hero-scene.js';
+import { initCustomCursor } from './cursor.js';
+
+const app = document.getElementById('app');
+let countdownTimer = null;
+let cleanupScroll = () => {};
+let cleanupNav = () => {};
+let cleanupPaste = () => {};
+let cleanupHero = () => {};
+let cleanupCursor = () => {};
+let activeCategory = 'all';
+
+const esc = (val) =>
+  String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[ch]);
+
+function mastheadHTML() {
+  return `
+    <header class="masthead">
+      <div class="container masthead__grid">
+        <div class="masthead__identity">
+          <img class="masthead__logo" src="/assets/nnrg-logo.jpg" alt="NNRG Logo" />
+          <div class="masthead__text">
+            <p class="masthead__college">NALLA NARASIMHA REDDY</p>
+            <p class="masthead__sub">Education Society’s Group of Institutions – Integrated Campus · (UGC Autonomous Institution)</p>
+            <p class="masthead__dept">School of Engineering · Department of Computer Science &amp; Engineering</p>
+          </div>
+        </div>
+        <img class="masthead__badge" src="/assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
+      </div>
+    </header>
+  `;
+}
+
+function footerHTML() {
+  return `
+    <footer class="footer">
+      <div class="container">
+        <div class="footer__grid">
+          <div>
+            <div class="footer__logos">
+              <img src="/assets/nnrg-badge.png" alt="NNRG Integrated Campus Logo" />
+              <img src="/assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
+            </div>
+            <p class="footer__title">TECH SAMPRATHI 2K27</p>
+            <p class="footer__copy">
+              Nalla Narasimha Reddy Education Society’s Group of Institutions – Integrated Campus<br />
+              (UGC Autonomous Institution) · School of Engineering · Department of Computer Science &amp; Engineering
+            </p>
+          </div>
+          <div class="footer__right">
+            <div>
+              <div class="eyebrow-tag" style="justify-content: flex-end;">Official Desk</div>
+              <p class="footer__copy">
+                <a href="mailto:${MAIL}">${MAIL}</a><br />
+                29 &amp; 30 January 2027 · NNRG College
+              </p>
+            </div>
+            <div class="footer__actions">
+              <button type="button" class="admin-trigger" id="replayIntroBtn">Replay Welcome</button>
+              <a class="admin-trigger" href="#admin">Admin Login</a>
+              <a class="admin-trigger" href="#">All 08 Events ↑</a>
+            </div>
+          </div>
+        </div>
+        <div class="footer__bottom">
+          <span>© TECH SAMPRATHI 2K27 · NNRG CSE</span>
+          <span>2-DAY NATIONAL LEVEL STUDENTS TECHNICAL SYMPOSIUM</span>
+        </div>
+      </div>
+    </footer>
+  `;
+}
+
+function renderEventCards(category) {
+  const keys = EVENT_KEYS.filter((slug) => {
+    if (category === 'all') return true;
+    return EVENTS[slug].category === category;
+  });
+
+  return keys
+    .map((slug, idx) => {
+      const ev = EVENTS[slug];
+      let variantClass = '';
+      if (category === 'all') {
+        if (ev.featured) variantClass = ' event-card--featured';
+        else if (idx === 2 || idx === 5) variantClass = ' event-card--wide';
+        else if (idx === 4) variantClass = ' event-card--accent';
+      }
+      return `
+        <a class="event-card${variantClass}" href="#${slug}" data-cursor="ENTER">
+          <div class="event-card__top">
+            <span class="event-card__num">${ev.num} / 08</span>
+            <span class="event-card__badge">${ev.badge}</span>
+          </div>
+          <h3 class="event-card__title">${ev.name}</h3>
+          <p class="event-card__desc">${ev.tagline}</p>
+          <div class="event-card__meta">
+            <span>${ev.dateSummary}</span>
+            <span>·</span>
+            <span>${ev.roundsSummary}</span>
+          </div>
+          <div class="event-card__foot">
+            <span class="event-card__fee">${ev.feeShort} <small style="font-weight:500;opacity:.8">${ev.feeSub}</small></span>
+            <span class="event-card__arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      `;
+    })
+    .join('');
+}
+
+function renderHome() {
+  const homeChapters = [
+    ['overview', '01'],
+    ['events', '02'],
+    ['matrix', '03'],
+    ['contact', '04'],
+  ];
+
+  return `
+    ${mastheadHTML()}
+    <nav class="navbar" aria-label="Fest Navigation">
+      <div class="container navbar__inner">
+        <a class="brand-mark" href="#">
+          <span>TECH SAMPRATHI</span>
+          <span class="brand-mark__pill">2K27 // FEST</span>
+        </a>
+
+        <div class="nav-links">
+          <a class="nav-link" data-nav-target="overview" href="#overview" onclick="scrollSec(event,'overview')"><span class="nav-link__idx">01</span>Overview</a>
+          <a class="nav-link" data-nav-target="events" href="#events" onclick="scrollSec(event,'events')"><span class="nav-link__idx">02</span>Arenas</a>
+          <a class="nav-link" data-nav-target="matrix" href="#matrix" onclick="scrollSec(event,'matrix')"><span class="nav-link__idx">03</span>Matrix</a>
+          <a class="nav-link" data-nav-target="contact" href="#contact" onclick="scrollSec(event,'contact')"><span class="nav-link__idx">04</span>Desk</a>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
+            ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
+          </button>
+          <a class="btn btn--outline btn--sm" href="#admin">Admin</a>
+          <button type="button" class="btn btn--primary btn--sm" onclick="scrollSec(null,'events')">Events ↓</button>
+          <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+        </div>
+      </div>
+
+      <div class="mobile-drawer" id="mobileDrawer">
+        <button type="button" class="nav-link" onclick="scrollSec(null,'overview')"><span>Overview</span><span class="nav-link__idx">01</span></button>
+        <button type="button" class="nav-link" onclick="scrollSec(null,'events')"><span>All 8 Events</span><span class="nav-link__idx">02</span></button>
+        <button type="button" class="nav-link" onclick="scrollSec(null,'matrix')"><span>Schedule Matrix</span><span class="nav-link__idx">03</span></button>
+        <button type="button" class="nav-link" onclick="scrollSec(null,'contact')"><span>Coordinators</span><span class="nav-link__idx">04</span></button>
+        <a class="nav-link" href="#admin"><span>Admin Login</span><span class="nav-link__idx">ADM</span></a>
+      </div>
+    </nav>
+
+    <aside class="chapter-rail" aria-label="Chapter Progress">
+      ${homeChapters
+        .map(
+          ([id, num]) =>
+            `<button type="button" class="chapter-rail__dot" data-rail-target="${id}" onclick="scrollSec(null,'${id}')" title="Act ${num}">${num}</button>`
+        )
+        .join('')}
+    </aside>
+
+    <main>
+      <!-- PROLOGUE HERO WITH WEBGL 3D & PARALLAX -->
+      <section class="hero-band">
+        <div class="hero-webgl" id="heroWebgl" aria-hidden="true"></div>
+        <div class="container">
+          <div class="hero-top-meta">
+            <div class="eyebrow-tag">
+              <span class="eyebrow-tag__dot"></span>
+              <span>Department of Computer Science &amp; Engineering · School of Engineering</span>
+            </div>
+            <div class="meta-crumbs">
+              <span>2-Day National Level Technical Symposium</span>
+              <span>29 &amp; 30 Jan 2027 · NNRG</span>
+            </div>
+          </div>
+
+          <div class="hero-split">
+            <div data-parallax="-0.08" data-parallax-scope="hero">
+              <div class="hero-chapter-stamp hero-anim">PROLOGUE // 29–30 JAN 2027</div>
+              <h1 class="hero-title hero-anim">
+                TECH <span class="hero-title__serif">Samprathi</span><br />
+                <span class="hero-title__accent">2K27</span> <span class="hero-title__outline">FEST</span>
+              </h1>
+              <p class="hero-subtitle hero-anim">
+                Two days. Seven arenas. One convergence of researchers, C programmers, app innovators,
+                quiz specialists, blind coders, and competitive gamers.
+              </p>
+              <div class="hero-cta-row hero-anim">
+                <button type="button" class="btn btn--cyan btn--lg" data-magnetic="0.25" onclick="scrollSec(null,'events')">Explore 8 Arenas ↓</button>
+                <button type="button" class="btn btn--ghost-dark btn--lg" data-magnetic="0.18" onclick="scrollSec(null,'matrix')">Schedule Matrix</button>
+              </div>
+              <div class="hero-chips hero-anim">
+                <span class="spec-chip">08 Technical Events</span>
+                <span class="spec-chip">Solo &amp; Squad Formats</span>
+                <span class="spec-chip">29 &amp; 30 January 2027</span>
+              </div>
+              <div class="hero-scroll-cue hero-anim">
+                <span class="hero-scroll-cue__line"></span>
+                <span>Scroll to explore</span>
+              </div>
+            </div>
+
+            <aside class="hero-panel" data-parallax="0.11" data-parallax-scope="hero" aria-label="Fest Countdown and Metadata">
+              <div class="hero-panel__head">
+                <span>Symposium Telemetry</span>
+                <span>NNRG // CSE</span>
+              </div>
+              <div class="countdown-box" id="festCountdown"></div>
+              <div class="hero-panel__rows">
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Symposium Dates</span>
+                  <span class="hero-panel__val">29 &amp; 30 January 2027</span>
+                </div>
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Venue</span>
+                  <span class="hero-panel__val">NNRG Integrated Campus</span>
+                </div>
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Events Hosted</span>
+                  <span class="hero-panel__val">08 Flagship Tracks</span>
+                </div>
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Entry Fee Range</span>
+                  <span class="hero-panel__val">₹100 – ₹400</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="story-ribbon">
+          <div class="story-ribbon__track" data-scroll-track="-1" data-scroll-amp="90" style="justify-content: center;">
+            <span>ACT 01 PAPER PRESENTATION</span>
+            <span>◆</span>
+            <span>ACT 02 PRO CHAMPS</span>
+            <span>◆</span>
+            <span>ACT 03 APP EXPO</span>
+            <span>◆</span>
+            <span>ACT 04 MIND FREAK</span>
+            <span>◆</span>
+            <span>ACT 05 ESPORTS</span>
+            <span>◆</span>
+            <span>ACT 06 TECHNOVA</span>
+            <span>◆</span>
+            <span>ACT 07 TECH TRIO</span>
+            <span>◆</span>
+            <span>ACT 08 CLUETRON</span>
+            <span>◆</span>
+            <span>ACT 01 PAPER PRESENTATION</span>
+            <span>◆</span>
+            <span>ACT 02 PRO CHAMPS</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT 01 OVERVIEW -->
+      <section class="section section--surface" id="overview">
+        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">01</div>
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">ACT 01</span>
+              <span class="section-index__tag">The Manifesto</span>
+            </div>
+            <div>
+              <h2 class="section-title">Department of CSE <em>flagship</em> technical fest.</h2>
+              <p class="section-lead">
+                Hosted at Nalla Narasimha Reddy Education Society’s Group of Institutions – Integrated Campus
+                (UGC Autonomous Institution), TECH SAMPRATHI 2K27 brings together undergraduate innovators
+                across seven curated disciplines.
+              </p>
+            </div>
+          </div>
+
+          <div class="metrics-grid" data-reveal>
+            <div class="metric-cell">
+              <span class="metric-cell__kicker">Total Tracks</span>
+              <div class="metric-cell__value"><span data-count-to="8" data-count-pad="2">08</span> Events</div>
+              <div class="metric-cell__title">Curated CSE &amp; Tech Tracks</div>
+              <p class="metric-cell__desc">Paper Presentation, Pro Champs, App Expo, Mind Freak, Esports, Technova, Tech Trio, and Cluetron.</p>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-cell__kicker">Symposium Window</span>
+              <div class="metric-cell__value">29–30 Jan</div>
+              <div class="metric-cell__title">January 2027</div>
+              <p class="metric-cell__desc">On-campus tracks at NNRG College plus an 80-slot online Esports tournament.</p>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-cell__kicker">Entry Fees</span>
+              <div class="metric-cell__value">₹100–₹<span data-count-to="400">400</span></div>
+              <div class="metric-cell__title">Per Individual or Team</div>
+              <p class="metric-cell__desc">Participation certificates awarded to every participant across all events.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CINEMATIC INTERLUDE + DRAGGABLE SHOWCASE REEL -->
+      <section class="story-interlude" aria-label="Symposium Narrative Statement">
+        <div class="container story-interlude__inner">
+          <span class="story-interlude__kicker">CHAPTER TRANSITION // DRAG TO EXPLORE ARENAS</span>
+          <p class="story-interlude__headline" data-scroll-track="1">
+            RESEARCH · <span>DEBUG</span> · PITCH · <span>QUIZ</span> · COMPETE
+          </p>
+          <div class="bento-reel" data-drag-scroll aria-label="Draggable event showcase strip" style="margin-top: 28px;">
+            ${EVENT_KEYS.map((slug) => {
+              const ev = EVENTS[slug];
+              return `
+                <a class="bento-reel__item" href="#${slug}" data-cursor="DRAG">
+                  <div>
+                    <span class="bento-reel__num">ARENA ${ev.num} // ${ev.dateSummary}</span>
+                    <div class="bento-reel__title">${ev.name}</div>
+                  </div>
+                  <div class="bento-reel__meta">${ev.badge} · ${ev.feeShort}</div>
+                </a>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT 02 EVENTS DIRECTORY -->
+      <section class="section" id="events">
+        <div class="chapter-watermark" data-parallax="0.18" aria-hidden="true">02</div>
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">ACT 02</span>
+              <span class="section-index__tag">The Eight Arenas</span>
+            </div>
+            <div>
+              <h2 class="section-title">Pick your event.</h2>
+              <p class="section-lead">
+                Open any event to inspect its complete round-by-round rules, guidelines, schedule, UPI
+                payment QR scanner, and registration form.
+              </p>
+            </div>
+          </div>
+
+          <div class="filter-bar" data-reveal>
+            <div class="filter-pills" role="tablist" aria-label="Filter events by participation type">
+              <button type="button" class="filter-pill is-active" data-filter="all">All Events (08)</button>
+              <button type="button" class="filter-pill" data-filter="team">Team Events (04)</button>
+              <button type="button" class="filter-pill" data-filter="solo">Solo &amp; Flexible (03)</button>
+              <button type="button" class="filter-pill" data-filter="online">Online Esports (01)</button>
+            </div>
+          </div>
+
+          <div class="events-grid" id="eventsGrid" data-reveal>
+            ${renderEventCards(activeCategory)}
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT 03 COMPARISON MATRIX (DARK CONTRAST BAND) -->
+      <section class="section section--dark" id="matrix">
+        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">03</div>
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">ACT 03</span>
+              <span class="section-index__tag">Tactical Dossier</span>
+            </div>
+            <div>
+              <h2 class="section-title">All eight events at a glance.</h2>
+              <p class="section-lead">
+                Compare team sizes, fees, formats, and recognition across every event before registering.
+              </p>
+            </div>
+          </div>
+
+          <div class="matrix-wrap" data-reveal>
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>Event</th>
+                  <th>Format</th>
+                  <th>Fee</th>
+                  <th>Structure</th>
+                  <th>Recognition</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${EVENT_KEYS.map((slug) => {
+                  const ev = EVENTS[slug];
+                  return `
+                    <tr>
+                      <td><code>${ev.num}</code></td>
+                      <td><strong>${ev.name}</strong></td>
+                      <td>${ev.badge}</td>
+                      <td><strong style="color: var(--accent-cyan);">${ev.feeShort}</strong> <small style="opacity:.75">${ev.feeSub}</small></td>
+                      <td>${ev.roundsSummary}</td>
+                      <td>${ev.recognitionSummary}</td>
+                      <td><a class="btn btn--cyan btn--sm" href="#${slug}">Open ↗</a></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT 04 FACULTY COORDINATORS BY EVENT -->
+      <section class="section section--surface" id="contact">
+        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">04</div>
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">ACT 04</span>
+              <span class="section-index__tag">Command Desk</span>
+            </div>
+            <div>
+              <h2 class="section-title">Faculty coordinators by <em>event</em>.</h2>
+              <p class="section-lead">
+                Official Department of CSE faculty coordinator desk for TECH SAMPRATHI 2K27 — two dedicated
+                faculty coordinators assigned to every event.
+              </p>
+            </div>
+          </div>
+
+          <div class="faculty-event-grid" data-reveal>
+            ${EVENT_KEYS.map((slug) => {
+              const ev = EVENTS[slug];
+              const coords = EVENT_FACULTY_COORDINATORS[slug] || [];
+              return `
+                <article class="faculty-event-card">
+                  <div class="faculty-event-card__head">
+                    <h3 class="faculty-event-card__name">${ev.name}</h3>
+                    <span class="faculty-event-card__num">EVENT ${ev.num}</span>
+                  </div>
+                  <div>
+                    ${coords
+                      .map(
+                        ([n, p, role]) => `
+                        <div class="coord-row">
+                          <div>
+                            <strong>${n}</strong>
+                            <span class="coord-row__role">${role || 'Assistant Professor · CSE'}</span>
+                          </div>
+                          <a class="coord-row__phone" href="tel:${p}">${p}</a>
+                        </div>`
+                      )
+                      .join('')}
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="card" data-reveal style="margin-top: 22px;">
+            <div class="card__tag">Direct Email</div>
+            <h3 class="card__title">Official submissions &amp; registration mail</h3>
+            <p class="metric-cell__desc">
+              Email: <a href="mailto:${MAIL}" style="color: var(--accent); font-weight: 700; text-decoration: underline;">${MAIL}</a>
+              &nbsp;·&nbsp; UPI Destination: <strong>${PAYEE_NAME}</strong> (<code>${UPI_ID}</code>)
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    ${footerHTML()}
+  `;
+}
+
+function renderSectionBlock(sec, idx) {
+  const actNum = `0${idx + 2}`;
+  const darkCls = sec.dark ? ' section--dark' : idx % 2 === 0 ? '' : ' section--surface';
+
+  let body = '';
+  if (sec.metrics) {
+    body += `
+      <div class="metrics-grid" data-reveal>
+        ${sec.metrics
+          .map(
+            (m) => `
+          <div class="metric-cell">
+            <span class="metric-cell__kicker">${m.k}</span>
+            <div class="metric-cell__value">${m.v}</div>
+            <div class="metric-cell__title">${m.t}</div>
+            <p class="metric-cell__desc">${m.d}</p>
+          </div>`
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  if (sec.rounds) {
+    body += `
+      <div class="round-grid" data-reveal>
+        ${sec.rounds
+          .map(
+            (r) => `
+          <div class="round-card">
+            <div class="card__tag">${r.tag}</div>
+            <h3 class="card__title">${r.title}</h3>
+            <ul class="rule-list">
+              ${r.list.map((item) => `<li>${item}</li>`).join('')}
+            </ul>
+          </div>`
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  if (sec.cards) {
+    body += `
+      <div class="two-col" data-reveal>
+        ${sec.cards
+          .map(
+            (c) => `
+          <div class="card">
+            <div class="card__tag">${c.tag}</div>
+            <h3 class="card__title">${c.title}</h3>
+            ${
+              c.ordered
+                ? `<ol class="step-list">${c.list.map((item) => `<li><span>${item}</span></li>`).join('')}</ol>`
+                : `<ul class="rule-list">${c.list.map((item) => `<li>${item}</li>`).join('')}</ul>`
+            }
+          </div>`
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  if (sec.notice) {
+    body += `<div class="notice" data-reveal>${sec.notice}</div>`;
+  }
+
+  return `
+    <section class="section${darkCls}" id="${sec.id}">
+      <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">${actNum}</div>
+      <div class="container">
+        <div class="section-header" data-reveal>
+          <div class="section-index">
+            <span class="section-index__num">ACT ${actNum}</span>
+            <span class="section-index__tag">${sec.tag}</span>
+          </div>
+          <div>
+            <h2 class="section-title">${sec.title}</h2>
+          </div>
+        </div>
+        ${body}
+      </div>
+    </section>
+  `;
+}
+
+function renderEventDetail(slug) {
+  const ev = EVENTS[slug];
+  const isTeam = ev.maxTeam > 1;
+  const payIdx = ev.sections.length + 2;
+  const regIdx = ev.sections.length + 3;
+
+  const navItems = [
+    { id: 'about', label: 'About', num: '01' },
+    ...ev.sections.map((s, i) => ({ id: s.id, label: s.nav, num: `0${i + 2}` })),
+    { id: 'payment', label: 'Pay', num: `0${payIdx}` },
+    { id: 'register', label: 'Register', num: `0${regIdx}` },
+  ];
+
+  const memberBlocks = Array.from({ length: ev.maxTeam - 1 }, (_, j) => {
+    const num = j + 2;
+    const isReq = num <= ev.reqMembers;
+    return `
+      <div class="member-block field--full form-grid" data-member-idx="${num}" style="padding: 0; gap: 18px 20px;">
+        <h3 class="form-divider">Member ${num} Details</h3>
+        <div class="field">
+          <label class="field__label">Member ${num} Full Name <span class="req-star">${isReq ? '*' : ''}</span></label>
+          <input name="member${num}_name" data-req-field="1" ${isReq ? 'required' : ''} maxlength="100" />
+        </div>
+        <div class="field">
+          <label class="field__label">Member ${num} Roll Number <span class="req-star">${isReq ? '*' : ''}</span></label>
+          <input name="member${num}_roll" data-req-field="1" ${isReq ? 'required' : ''} maxlength="40" />
+        </div>
+        <div class="field">
+          <label class="field__label">Member ${num} College Name <span class="req-star">${isReq ? '*' : ''}</span></label>
+          <input name="member${num}_college" data-req-field="1" ${isReq ? 'required' : ''} maxlength="140" />
+        </div>
+        <div class="field">
+          <label class="field__label">Member ${num} Mobile Number</label>
+          <input name="member${num}_mobile" type="tel" maxlength="15" />
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    ${mastheadHTML()}
+    <nav class="navbar" aria-label="Event Navigation">
+      <div class="container navbar__inner">
+        <a class="brand-mark" href="#">
+          <span>TECH SAMPRATHI</span>
+          <span class="brand-mark__pill">2K27 // ${ev.num}</span>
+        </a>
+
+        <div class="nav-links">
+          <a class="nav-link" href="#">← All Events</a>
+          ${navItems
+            .map(
+              (n) =>
+                `<button type="button" class="nav-link" data-nav-target="${n.id}" onclick="scrollSec(null,'${n.id}')"><span class="nav-link__idx">${n.num}</span>${n.label}</button>`
+            )
+            .join('')}
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
+            ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
+          </button>
+          <a class="btn btn--outline btn--sm" href="#admin">Admin</a>
+          <button type="button" class="btn btn--primary btn--sm" onclick="scrollSec(null,'register')">
+            ${isTeam ? 'Register Team' : 'Register'} ↗
+          </button>
+          <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+        </div>
+      </div>
+
+      <div class="mobile-drawer" id="mobileDrawer">
+        <a class="nav-link" href="#"><span>← Back to All Events</span><span class="nav-link__idx">ALL</span></a>
+        ${navItems
+          .map(
+            (n) =>
+              `<button type="button" class="nav-link" onclick="scrollSec(null,'${n.id}')"><span>${n.label}</span><span class="nav-link__idx">${n.num}</span></button>`
+          )
+          .join('')}
+        <a class="nav-link" href="#admin"><span>Admin Login</span><span class="nav-link__idx">ADM</span></a>
+      </div>
+    </nav>
+
+    <aside class="chapter-rail" aria-label="Chapter Progress">
+      ${navItems
+        .map(
+          (n) =>
+            `<button type="button" class="chapter-rail__dot" data-rail-target="${n.id}" onclick="scrollSec(null,'${n.id}')" title="${n.label}">${n.num}</button>`
+        )
+        .join('')}
+    </aside>
+
+    <main>
+      <!-- EVENT PROLOGUE HERO -->
+      <section class="hero-band">
+        <div class="container">
+          <div class="hero-top-meta">
+            <div class="eyebrow-tag">
+              <span class="eyebrow-tag__dot"></span>
+              <span>TECH SAMPRATHI 2K27 · TRACK ${ev.num} OF 07</span>
+            </div>
+            <div class="meta-crumbs">
+              <a href="#" style="color: var(--accent-cyan); text-decoration: underline;">← All 7 Events</a>
+              <span>${ev.badge}</span>
+            </div>
+          </div>
+
+          <div class="hero-split">
+            <div data-parallax="-0.08" data-parallax-scope="hero">
+              <div class="hero-chapter-stamp">ARENA ${ev.num} // ${ev.badge}</div>
+              <h1 class="hero-title">${ev.name}</h1>
+              <p class="hero-subtitle">${ev.heroIntro}</p>
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn--cyan btn--lg" onclick="scrollSec(null,'register')">
+                  ${isTeam ? 'Register Your Team' : 'Register Now'} ↗
+                </button>
+                <button type="button" class="btn btn--ghost-dark btn--lg" onclick="scrollSec(null,'about')">
+                  Event Details ↓
+                </button>
+              </div>
+              <div class="hero-chips">
+                ${ev.chips.map((ch) => `<span class="spec-chip">${ch}</span>`).join('')}
+              </div>
+            </div>
+
+            <aside class="hero-panel" data-parallax="0.11" data-parallax-scope="hero" aria-label="Event Spec Sheet">
+              <div class="hero-panel__head">
+                <span>Event Spec Sheet</span>
+                <span>TRACK // ${ev.num}</span>
+              </div>
+              <div class="hero-panel__rows">
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Format</span>
+                  <span class="hero-panel__val">${ev.badge}</span>
+                </div>
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Registration Fee</span>
+                  <span class="hero-panel__val">${ev.feeShort} (${ev.feeSub})</span>
+                </div>
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Date</span>
+                  <span class="hero-panel__val">${ev.dateSummary}</span>
+                </div>
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Venue / Mode</span>
+                  <span class="hero-panel__val">${ev.venue}</span>
+                </div>
+                <div class="hero-panel__row">
+                  <span class="hero-panel__label">Structure</span>
+                  <span class="hero-panel__val">${ev.roundsSummary}</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="story-ribbon">
+          <div class="story-ribbon__track" data-scroll-track="-1" data-scroll-amp="90" style="justify-content: center;">
+            <span>ARENA ${ev.num} — ${ev.name.toUpperCase()}</span>
+            <span>◆</span>
+            <span>${ev.badge.toUpperCase()}</span>
+            <span>◆</span>
+            <span>FEE: ${ev.feeShort} ${ev.feeSub.toUpperCase()}</span>
+            <span>◆</span>
+            <span>${ev.roundsSummary.toUpperCase()}</span>
+            <span>◆</span>
+            <span>ARENA ${ev.num} — ${ev.name.toUpperCase()}</span>
+            <span>◆</span>
+            <span>${ev.badge.toUpperCase()}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT 01 ABOUT -->
+      <section class="section section--surface" id="about">
+        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">01</div>
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">ACT 01</span>
+              <span class="section-index__tag">The Arena</span>
+            </div>
+            <div>
+              <h2 class="section-title">${ev.aboutTitle}</h2>
+              <p class="section-lead">${ev.aboutLead}</p>
+            </div>
+          </div>
+
+          <div class="metrics-grid" data-reveal>
+            ${ev.metrics
+              .map(
+                (m) => `
+              <div class="metric-cell">
+                <span class="metric-cell__kicker">${m.k}</span>
+                <div class="metric-cell__value">${m.v}</div>
+                <div class="metric-cell__title">${m.t}</div>
+                <p class="metric-cell__desc">${m.d}</p>
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </section>
+
+      <!-- DYNAMIC EVENT ACTS -->
+      ${ev.sections.map((s, i) => renderSectionBlock(s, i)).join('')}
+
+      <!-- PAYMENT (EXACT UNMODIFIED QR SCANNER FROM TECHSAM.VERCEL.APP) -->
+      <section class="section section--surface" id="payment">
+        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">0${payIdx}</div>
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">ACT 0${payIdx}</span>
+              <span class="section-index__tag">Payment</span>
+            </div>
+            <div>
+              <h2 class="section-title">Pay by UPI.</h2>
+              <p class="section-lead">
+                Pay the registration fee first using the official scanner below, then paste (Ctrl+V) or
+                upload your payment screenshot in the registration form.
+              </p>
+            </div>
+          </div>
+
+          <div class="payment-grid">
+            <div class="card qr-frame" data-reveal>
+              <div class="card__tag">Scan to Pay</div>
+              <h3 class="card__title">Official UPI QR Scanner</h3>
+              <div class="qr-box">
+                <img src="/assets/upi-qr.svg" alt="Official UPI Payment QR Scanner for Rakam Sai Dhanush Kumar" />
+              </div>
+              <strong>${PAYEE_NAME}</strong>
+              <div class="upi-pill">UPI ID: ${UPI_ID}</div>
+              <div class="pay-actions">
+                <button type="button" class="btn btn--primary btn--sm" id="copyUpiBtn">Copy UPI ID</button>
+                <a
+                  id="upiDeepLink"
+                  class="btn btn--outline btn--sm"
+                  href="upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${ev.amount}&cu=INR&tn=${encodeURIComponent('TECH SAMPRATHI 2K27 ' + ev.name)}"
+                >Pay ₹${ev.amount} now</a>
+              </div>
+              <p class="field__hint" style="margin-top: 14px;">
+                “Pay now” opens your UPI app on mobile.${ev.entryOptions ? ' Choose your entry type below or adjust the amount in your UPI app.' : ''}
+              </p>
+            </div>
+
+            <div class="card" data-reveal>
+              <div class="card__tag">Instructions</div>
+              <h3 class="card__title">How to pay &amp; register</h3>
+              <ol class="step-list">
+                <li><span>Scan the QR scanner with any UPI app, or pay directly to <strong>${UPI_ID}</strong>.</span></li>
+                <li><span>Pay the official fee for ${ev.name}: <strong>${ev.feeShort} ${ev.feeSub}</strong>.</span></li>
+                <li><span>Note down the UPI transaction ID / UTR reference number.</span></li>
+                <li><span>Paste (Ctrl+V) or upload your payment screenshot directly in the form below—no login required.</span></li>
+              </ol>
+              <div class="notice">
+                Payment status stays <strong>Pending Verification</strong> until checked by an organizer, or
+                <strong>Not Paid Yet</strong> if you register first to pay later.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REGISTRATION FORM (NO LOGIN REQUIRED + SCREENSHOT PASTE) -->
+      <section class="section" id="register">
+        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">0${regIdx}</div>
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">ACT 0${regIdx}</span>
+              <span class="section-index__tag">${isTeam ? 'Team Entry' : 'Participant Entry'} · No Login Required</span>
+            </div>
+            <div>
+              <h2 class="section-title">${ev.name} registration.</h2>
+              <p class="section-lead">
+                Students can register directly without signing in. Registration fee: <strong>${ev.feeShort} ${ev.feeSub}</strong>.
+              </p>
+            </div>
+          </div>
+
+          <form id="eventRegForm" class="form-panel" data-reveal>
+            <div class="form-grid">
+              ${
+                ev.entryOptions
+                  ? `
+                <div class="field field--full">
+                  <label class="field__label" for="entrySelect">Entry Type *</label>
+                  <select id="entrySelect" name="entry_type" required>
+                    <option value="">Select entry option</option>
+                    ${ev.entryOptions.map((o) => `<option value="${o.label}" data-amount="${o.amount}" data-min="${o.minMembers}">${o.label}</option>`).join('')}
+                  </select>
+                </div>`
+                  : ''
+              }
+
+              <div class="field field--full">
+                <label class="field__label" for="college">College Name *</label>
+                <input id="college" name="college" required maxlength="140" placeholder="Enter your college name" />
+              </div>
+
+              ${
+                isTeam
+                  ? `
+                <div class="field" id="teamNameWrap">
+                  <label class="field__label" for="teamName">Team Name <span class="team-req">*</span></label>
+                  <input id="teamName" name="team_name" ${ev.reqMembers > 1 ? 'required' : ''} maxlength="80" />
+                </div>`
+                  : ''
+              }
+
+              <div class="field">
+                <label class="field__label" for="leaderName">${isTeam ? 'Team Leader Full Name' : 'Full Name'} *</label>
+                <input id="leaderName" name="leader_name" required maxlength="100" />
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="leaderRoll">${isTeam ? 'Leader Roll Number' : 'Roll Number'} *</label>
+                <input id="leaderRoll" name="leader_roll" required maxlength="40" />
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="leaderDept">${isTeam ? 'Leader Department' : 'Department'} *</label>
+                <input id="leaderDept" name="leader_department" required maxlength="80" placeholder="e.g. CSE / AI&ML" />
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="leaderYear">${isTeam ? 'Leader Year of Study' : 'Year of Study'} *</label>
+                <select id="leaderYear" name="leader_year" required>
+                  <option value="">Select year</option>
+                  <option>1st year</option>
+                  <option>2nd year</option>
+                  <option>3rd year</option>
+                  <option>4th year</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="leaderPhone">${isTeam ? 'Leader Mobile Number' : 'Mobile Number'} *</label>
+                <input id="leaderPhone" name="leader_mobile" type="tel" required maxlength="15" />
+              </div>
+
+              <div class="field field--full">
+                <label class="field__label" for="leaderEmail">${isTeam ? 'Leader Email Address' : 'Email Address'} *</label>
+                <input id="leaderEmail" name="leader_email" type="email" required maxlength="160" />
+              </div>
+
+              ${memberBlocks}
+
+              <h3 class="form-divider">Payment &amp; Screenshot</h3>
+
+              <div class="pay-mode-switch">
+                <label class="pay-mode-card is-selected" id="modePaidLabel">
+                  <input type="radio" name="pay_mode" value="paid" checked />
+                  <div>
+                    <strong>Paid Now · Paste / Upload Screenshot</strong>
+                    <span class="field__hint" style="display:block">I have paid the fee and have my UTR + screenshot ready.</span>
+                  </div>
+                </label>
+                <label class="pay-mode-card" id="modeUnpaidLabel">
+                  <input type="radio" name="pay_mode" value="later" />
+                  <div>
+                    <strong>Register Now · Pay Later (Not Paid Yet)</strong>
+                    <span class="field__hint" style="display:block">Save entry now and complete UPI payment later.</span>
+                  </div>
+                </label>
+              </div>
+
+              <div id="paidFieldsWrap" class="field--full form-grid" style="padding: 0;">
+                <div class="field field--full">
+                  <label class="field__label" for="utr">UPI Transaction ID / UTR *</label>
+                  <input id="utr" name="utr" required maxlength="100" />
+                </div>
+
+                <div class="field field--full">
+                  <label class="field__label" for="proof">Payment Screenshot (Paste Ctrl+V, Drop, or Choose File) *</label>
+                  <div class="paste-zone" id="pasteZone" tabindex="0">
+                    <div>
+                      <strong>Paste payment screenshot here (Ctrl+V)</strong> or drag &amp; drop an image
+                    </div>
+                    <div class="paste-zone__actions">
+                      <button type="button" class="btn btn--outline btn--sm" id="pasteClipBtn">Paste Screenshot</button>
+                      <label class="btn btn--primary btn--sm" style="margin:0;">
+                        Choose File
+                        <input
+                          id="proof"
+                          name="proof"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,application/pdf"
+                          style="display:none;"
+                        />
+                      </label>
+                    </div>
+                    <span class="field__hint">PNG, JPG, WEBP, or PDF; maximum 5 MB.</span>
+
+                    <div class="paste-preview hidden" id="pastePreview">
+                      <img src="" alt="Pasted payment screenshot preview" />
+                      <div style="display:flex;align-items:center;gap:10px;">
+                        <span class="field__hint" data-proof-meta></span>
+                        <button type="button" class="btn btn--outline btn--sm" id="clearProofBtn">Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <label class="check-label">
+                <input type="checkbox" required />
+                <span>
+                  I confirm that the registration details submitted above are accurate and understand that
+                  payment remains pending until verified by the organizers.
+                </span>
+              </label>
+
+              <div class="field field--full">
+                <button class="btn btn--primary btn--lg" type="submit" id="eventSubmitBtn" style="width: 100%;">
+                  Submit ${isTeam ? 'Team ' : ''}Registration ↗
+                </button>
+                <div id="eventFormFeedback" class="form-status" role="status"></div>
+              </div>
+            </div>
+          </form>
+
+          <div id="eventSuccessCard" class="form-panel hidden" style="margin-top: 22px;"></div>
+        </div>
+      </section>
+
+      <section class="section section--surface" id="coordinators">
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div class="section-index">
+              <span class="section-index__num">DESK</span>
+              <span class="section-index__tag">Faculty Leads</span>
+            </div>
+            <div>
+              <h2 class="section-title">${ev.name} faculty coordinators.</h2>
+              <p class="section-lead">Reach out to the assigned Department of CSE faculty coordinators for ${ev.name}.</p>
+            </div>
+          </div>
+          <div class="card" data-reveal style="max-width: 640px;">
+            <div class="card__tag">${ev.name} · Department of CSE</div>
+            ${(EVENT_FACULTY_COORDINATORS[slug] || [])
+              .map(
+                ([n, p, role]) => `
+                <div class="coord-row">
+                  <div>
+                    <strong>${n}</strong>
+                    <span class="coord-row__role">${role || 'Assistant Professor · CSE'}</span>
+                  </div>
+                  <a class="coord-row__phone" href="tel:${p}">${p}</a>
+                </div>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </section>
+    </main>
+
+    ${footerHTML()}
+  `;
+}
+
+function startCountdown() {
+  clearInterval(countdownTimer);
+  const el = document.getElementById('festCountdown');
+  if (!el) return;
+
+  const update = () => {
+    const target = new Date('2027-01-29T00:00:00+05:30').getTime();
+    const diff = target - Date.now();
+    if (diff <= 0) {
+      el.innerHTML = '<div class="countdown-box__label">THE FEST IS ON · 29 &amp; 30 JANUARY 2027</div>';
+      clearInterval(countdownTimer);
+      return;
+    }
+    const vals = [
+      [Math.floor(diff / 86400000), 'DAYS'],
+      [Math.floor(diff / 3600000) % 24, 'HOURS'],
+      [Math.floor(diff / 60000) % 60, 'MINS'],
+      [Math.floor(diff / 1000) % 60, 'SECS'],
+    ];
+    el.innerHTML = `
+      <div class="countdown-box__label">Fest Begins In · 29 Jan 2027</div>
+      <div class="countdown-grid">
+        ${vals
+          .map(
+            ([n, label]) => `
+          <div class="countdown-cell">
+            <b>${String(n).padStart(2, '0')}</b>
+            <span>${label}</span>
+          </div>`
+          )
+          .join('')}
+      </div>
+    `;
+  };
+  update();
+  countdownTimer = setInterval(update, 1000);
+}
+
+window.scrollSec = (ev, id) => {
+  if (ev) ev.preventDefault();
+  playChime('click');
+  const drawer = document.getElementById('mobileDrawer');
+  const toggle = document.getElementById('menuToggle');
+  drawer?.classList.remove('is-open');
+  toggle?.setAttribute('aria-expanded', 'false');
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+};
+
+function bindCommonUI(slug) {
+  document.getElementById('navSoundBtn')?.addEventListener('click', () => {
+    toggleSound();
+    playChime('click');
+  });
+
+  document.getElementById('replayIntroBtn')?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    mountLoadingGate();
+  });
+
+  const toggle = document.getElementById('menuToggle');
+  const drawer = document.getElementById('mobileDrawer');
+  toggle?.addEventListener('click', () => {
+    const open = drawer.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+
+  if (!slug) {
+    document.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        playChime('click');
+        activeCategory = pill.dataset.filter || 'all';
+        document.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
+        const grid = document.getElementById('eventsGrid');
+        if (grid) grid.innerHTML = renderEventCards(activeCategory);
+      });
+    });
+    startCountdown();
+  } else {
+    const ev = EVENTS[slug];
+    document.getElementById('copyUpiBtn')?.addEventListener('click', (e) => {
+      playChime('click');
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      const done = () => {
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => {
+          btn.textContent = orig;
+        }, 1600);
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(UPI_ID).then(done).catch(() => copyFallback(UPI_ID, done));
+      } else {
+        copyFallback(UPI_ID, done);
+      }
+    });
+
+    const entrySelect = document.getElementById('entrySelect');
+    const upiDeepLink = document.getElementById('upiDeepLink');
+    entrySelect?.addEventListener('change', () => {
+      const opt = entrySelect.selectedOptions[0];
+      if (!opt || !opt.dataset.amount) return;
+      const amount = Number(opt.dataset.amount);
+      const minMembers = Number(opt.dataset.min);
+      if (upiDeepLink) {
+        upiDeepLink.textContent = `Pay ₹${amount} now`;
+        upiDeepLink.href = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${amount}&cu=INR&tn=${encodeURIComponent('TECH SAMPRATHI 2K27 ' + ev.name)}`;
+      }
+      const teamName = document.getElementById('teamName');
+      const teamReq = document.querySelector('.team-req');
+      if (teamName) {
+        teamName.required = minMembers > 1;
+        if (teamReq) teamReq.textContent = minMembers > 1 ? '*' : '';
+      }
+      document.querySelectorAll('.member-block').forEach((blk) => {
+        const idx = Number(blk.dataset.memberIdx);
+        const shouldHide = idx > minMembers;
+        blk.classList.toggle('hidden', shouldHide);
+        blk.querySelectorAll('input[data-req-field="1"]').forEach((inp) => {
+          inp.required = !shouldHide;
+        });
+        blk.querySelectorAll('.req-star').forEach((star) => {
+          star.textContent = shouldHide ? '' : '*';
+        });
+      });
+    });
+
+    const form = document.getElementById('eventRegForm');
+    const fb = document.getElementById('eventFormFeedback');
+    const submitBtn = document.getElementById('eventSubmitBtn');
+    const successCard = document.getElementById('eventSuccessCard');
+    const paidFieldsWrap = document.getElementById('paidFieldsWrap');
+    const utrInput = document.getElementById('utr');
+    const modePaidLabel = document.getElementById('modePaidLabel');
+    const modeUnpaidLabel = document.getElementById('modeUnpaidLabel');
+
+    const pasteCtrl = initScreenshotPasteWidget({
+      zoneEl: document.getElementById('pasteZone'),
+      fileInputEl: document.getElementById('proof'),
+      pasteBtnEl: document.getElementById('pasteClipBtn'),
+      previewEl: document.getElementById('pastePreview'),
+      clearBtnEl: document.getElementById('clearProofBtn'),
+      statusEl: fb,
+    });
+    cleanupPaste = () => pasteCtrl.destroy();
+
+    let isPaidMode = true;
+    form?.querySelectorAll('input[name="pay_mode"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        isPaidMode = radio.value === 'paid';
+        modePaidLabel?.classList.toggle('is-selected', isPaidMode);
+        modeUnpaidLabel?.classList.toggle('is-selected', !isPaidMode);
+        paidFieldsWrap?.classList.toggle('hidden', !isPaidMode);
+        if (utrInput) utrInput.required = isPaidMode;
+      });
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      fb.classList.remove('form-status--err');
+
+      if (isPaidMode && !pasteCtrl.getFile()) {
+        fb.classList.add('form-status--err');
+        fb.textContent = 'Please paste (Ctrl+V) or upload your payment screenshot, or choose Register Now · Pay Later.';
+        return;
+      }
+
+      const fd = new FormData(form);
+      const record = {
+        event_slug: slug,
+        event_name: ev.name,
+        entry_type: String(fd.get('entry_type') || ev.badge),
+        college: String(fd.get('college') || '').trim(),
+        team_name: String(fd.get('team_name') || '').trim(),
+        leader_name: String(fd.get('leader_name') || '').trim(),
+        leader_roll: String(fd.get('leader_roll') || '').trim(),
+        leader_department: String(fd.get('leader_department') || '').trim(),
+        leader_year: String(fd.get('leader_year') || ''),
+        leader_mobile: String(fd.get('leader_mobile') || '').trim(),
+        leader_email: String(fd.get('leader_email') || '').trim(),
+        member2_name: String(fd.get('member2_name') || '').trim(),
+        member2_roll: String(fd.get('member2_roll') || '').trim(),
+        member2_college: String(fd.get('member2_college') || '').trim(),
+        member2_mobile: String(fd.get('member2_mobile') || '').trim(),
+        member3_name: String(fd.get('member3_name') || '').trim(),
+        member3_roll: String(fd.get('member3_roll') || '').trim(),
+        member3_college: String(fd.get('member3_college') || '').trim(),
+        member3_mobile: String(fd.get('member3_mobile') || '').trim(),
+        member4_name: String(fd.get('member4_name') || '').trim(),
+        member4_roll: String(fd.get('member4_roll') || '').trim(),
+        member4_college: String(fd.get('member4_college') || '').trim(),
+        member4_mobile: String(fd.get('member4_mobile') || '').trim(),
+        utr: isPaidMode ? String(fd.get('utr') || '').trim() : '',
+        proof_data_url: isPaidMode ? pasteCtrl.getDataUrl() : '',
+        payment_status: isPaidMode ? 'Pending Verification' : 'Not Paid Yet',
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting…';
+
+      try {
+        const saved = await saveLocalRegistration(record);
+        playChime('start');
+
+        let mailBody = `Registration ID: ${saved.registration_id}\nEvent: ${ev.name}\nPayment Status: ${saved.payment_status}\n`;
+        form.querySelectorAll('input[name], select[name]').forEach((field) => {
+          if (field.closest('.hidden') || field.type === 'file' || field.name === 'pay_mode') return;
+          const val = field.value.trim();
+          if (val) mailBody += `${field.name}: ${val}\n`;
+        });
+        const mailtoUrl = `mailto:${MAIL}?subject=${encodeURIComponent('TECH SAMPRATHI 2K27 – ' + ev.name + ' registration (' + saved.registration_id + ')')}&body=${encodeURIComponent(mailBody)}`;
+
+        form.classList.add('hidden');
+        successCard.classList.remove('hidden');
+        successCard.innerHTML = `
+          <div class="card__tag">${isPaidMode ? 'Screenshot & Entry Saved' : 'Registered · Payment Pending'}</div>
+          <h3 class="section-title" style="font-size: 30px;">${ev.name} Registration Recorded!</h3>
+          <div class="card__big">${esc(saved.registration_id)}</div>
+          <p><strong>Name / Team:</strong> ${esc(record.team_name || record.leader_name)}</p>
+          <p><strong>Payment Status:</strong> ${esc(saved.payment_status)}</p>
+          <div class="notice">
+            Your registration${isPaidMode ? ' and payment screenshot have' : ' has'} been recorded for the event
+            administrators. Save your Registration ID.
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;">
+            <a class="btn btn--primary" href="${mailtoUrl}">Also Send via Email App ↗</a>
+            <button type="button" class="btn btn--outline" onclick="window.print()">Print Confirmation</button>
+          </div>
+        `;
+        successCard.scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        fb.classList.add('form-status--err');
+        fb.textContent = err?.message || 'Submission failed. Please retry.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = `Submit ${isTeam ? 'Team ' : ''}Registration ↗`;
+      }
+    });
+  }
+}
+
+function copyFallback(text, cb) {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(cb).catch(() => legacyCopy(text, cb));
+  } else {
+    legacyCopy(text, cb);
+  }
+}
+
+function legacyCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+  } catch {
+    // ignore
+  }
+  ta.remove();
+  cb();
+}
+
+function route() {
+  cleanupScroll();
+  cleanupNav();
+  cleanupPaste();
+  cleanupHero();
+  cleanupCursor();
+  clearInterval(countdownTimer);
+
+  const hash = location.hash.slice(1);
+
+  if (hash === 'admin') {
+    app.innerHTML = renderAdminShell({
+      mastheadHTML: mastheadHTML(),
+      footerHTML: footerHTML(),
+      subtitle: 'All 8 Events Administrator Dashboard',
+    });
+    document.title = 'Admin Login | TECH SAMPRATHI 2K27';
+    window.scrollTo(0, 0);
+    mountAdminPage({ showEventFilter: true });
+    cleanupScroll = initScrollSystem();
+    cleanupCursor = initCustomCursor();
+    return;
+  }
+
+  if (EVENTS[hash]) {
+    app.innerHTML = renderEventDetail(hash);
+    document.title = `${EVENTS[hash].name} | TECH SAMPRATHI 2K27`;
+    bindCommonUI(hash);
+    window.scrollTo(0, 0);
+    cleanupScroll = initScrollSystem();
+    cleanupCursor = initCustomCursor();
+    const ids = ['about', ...EVENTS[hash].sections.map((s) => s.id), 'payment', 'register'];
+    cleanupNav = initActiveNav(ids);
+  } else {
+    app.innerHTML = renderHome();
+    document.title = 'TECH SAMPRATHI 2K27 | NNRG CSE';
+    bindCommonUI(null);
+    if (hash && document.getElementById(hash)) {
+      setTimeout(() => smoothScrollTo(hash), 60);
+    } else {
+      window.scrollTo(0, 0);
+    }
+    cleanupHero = mountHeroScene(document.getElementById('heroWebgl'), { variant: 'fest' });
+    cleanupScroll = initScrollSystem();
+    cleanupCursor = initCustomCursor();
+    cleanupNav = initActiveNav(['overview', 'events', 'matrix', 'contact']);
+  }
+}
+
+window.scrollSec = (e, id) => {
+  if (e) e.preventDefault();
+  smoothScrollTo(id);
+  document.getElementById('mobileDrawer')?.classList.remove('is-open');
+};
+
+mountLoadingGate({
+  edition: 'SYMPOSIUM EDITION // 08 ARENAS',
+  onEnter: () => {
+    const hash = location.hash.slice(1);
+    if (hash && hash !== 'admin' && !EVENTS[hash]) {
+      smoothScrollTo(hash);
+    }
+  },
+});
+
+window.addEventListener('hashchange', () => {
+  const hash = location.hash.slice(1);
+  const label = EVENTS[hash]?.name || (hash === 'admin' ? 'Admin Console' : 'TECH SAMPRATHI 2K27');
+  triggerRouteCurtain(label, route);
+});
+route();
