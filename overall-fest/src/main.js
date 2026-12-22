@@ -113,20 +113,23 @@ function renderEventCards(category) {
         else if (keys.length === 3) variantClass = ' event-card--tall';
       }
       return `
-        <a class="event-card${variantClass}" href="#${slug}" data-cursor="ENTER">
+        <a class="event-card${variantClass}" href="#${slug}" data-cursor="OPEN">
+          <span class="event-card__ghost-num" aria-hidden="true">${ev.num}</span>
           <div class="event-card__top">
-            <span class="event-card__num">${ev.num} / 08</span>
+            <span class="event-card__num">ARENA ${ev.num}</span>
             <span class="event-card__badge">${ev.badge}</span>
           </div>
-          <h3 class="event-card__title">${ev.name}</h3>
-          <p class="event-card__desc">${ev.tagline}</p>
+          <div class="event-card__body">
+            <h3 class="event-card__title">${ev.name}</h3>
+            <p class="event-card__desc">${ev.tagline}</p>
+          </div>
           <div class="event-card__meta">
             <span>${ev.dateSummary}</span>
             <span>·</span>
             <span>${ev.roundsSummary}</span>
           </div>
           <div class="event-card__foot">
-            <span class="event-card__fee">${ev.feeShort} <small style="font-weight:500;opacity:.8">${ev.feeSub}</small></span>
+            <span class="event-card__fee">${ev.feeShort} <small>${ev.feeSub}</small></span>
             <span class="event-card__arrow" aria-hidden="true">↗</span>
           </div>
         </a>
