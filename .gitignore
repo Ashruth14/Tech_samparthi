@@ -5,12 +5,18 @@ node_modules/
 # Build output
 dist/
 **/dist/
+build/
+**/build/
 
-# Local environment & credentials (never commit)
-.env.local
-.env.*.local
-**/.env.local
-**/.env.*.local
+# Environment variables & secrets (never commit)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
 
 # Local registration data
 .local-data/
