@@ -20,6 +20,20 @@ import { mountHeroScene } from './hero-scene.js';
 import { initCustomCursor } from './cursor.js';
 import { mountMobileTabBar } from './mobile-nav.js';
 
+const THEME_KEY = 'ts2k27_theme';
+function getCurrentTheme() {
+  return localStorage.getItem(THEME_KEY) || 'light';
+}
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem(THEME_KEY, theme);
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    btn.textContent = theme === 'dark' ? '☀ LIGHT' : '☾ DARK';
+    btn.setAttribute('aria-pressed', String(theme === 'dark'));
+  });
+}
+applyTheme(getCurrentTheme());
+
 const app = document.getElementById('app');
 let countdownTimer = null;
 let cleanupScroll = () => {};
@@ -167,6 +181,9 @@ function renderHome() {
         </div>
 
         <div class="nav-actions">
+          <button type="button" class="sound-mini-btn theme-toggle-btn" data-theme-toggle aria-pressed="${getCurrentTheme() === 'dark'}">
+            ${getCurrentTheme() === 'dark' ? '☀ LIGHT' : '☾ DARK'}
+          </button>
           <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
             ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
           </button>
@@ -181,6 +198,7 @@ function renderHome() {
         <button type="button" class="nav-link" onclick="scrollSec(null,'events')"><span>All 8 Events</span><span class="nav-link__idx">02</span></button>
         <button type="button" class="nav-link" onclick="scrollSec(null,'matrix')"><span>Schedule Matrix</span><span class="nav-link__idx">03</span></button>
         <button type="button" class="nav-link" onclick="scrollSec(null,'contact')"><span>Coordinators</span><span class="nav-link__idx">04</span></button>
+        <button type="button" class="nav-link" data-theme-toggle><span>Switch Theme</span><span class="nav-link__idx">${getCurrentTheme() === 'dark' ? '☀' : '☾'}</span></button>
         <a class="nav-link" href="#admin"><span>Admin Login</span><span class="nav-link__idx">ADM</span></a>
       </div>
     </nav>
@@ -621,6 +639,9 @@ function renderEventDetail(slug) {
         </div>
 
         <div class="nav-actions">
+          <button type="button" class="sound-mini-btn theme-toggle-btn" data-theme-toggle aria-pressed="${getCurrentTheme() === 'dark'}">
+            ${getCurrentTheme() === 'dark' ? '☀ LIGHT' : '☾ DARK'}
+          </button>
           <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
             ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
           </button>
@@ -1076,6 +1097,14 @@ function bindCommonUI(slug) {
   document.getElementById('navSoundBtn')?.addEventListener('click', () => {
     toggleSound();
     playChime('click');
+  });
+
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      playChime('click');
+    });
   });
 
   document.getElementById('replayIntroBtn')?.addEventListener('click', () => {

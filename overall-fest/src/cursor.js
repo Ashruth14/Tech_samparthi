@@ -44,10 +44,13 @@ export function initCustomCursor() {
     }
 
     const target = e.target;
-    const isDarkSurface = Boolean(
-      target?.closest('.hero-band, .section--dark, .story-interlude, .footer, .event-card--featured, .event-card--accent, .ttr-loader')
+    const isDarkTheme = document.documentElement.dataset.theme === 'dark';
+    const isColoredCard = Boolean(
+      target?.closest('.event-card, .metric-cell, .faculty-event-card__head, .masthead, .story-interlude, .nb-callout, .btn--primary, .btn--cyan')
     );
-    cursor.dataset.tone = isDarkSurface ? 'dark' : 'light';
+    const isAlwaysDark = Boolean(target?.closest('.footer, .story-ribbon, .ttr-loader, .matrix-table thead'));
+    const useDarkCursor = isAlwaysDark || (isDarkTheme && !isColoredCard);
+    cursor.dataset.tone = useDarkCursor ? 'dark' : 'light';
 
     if (target?.closest('[data-cursor]')) {
       const el = target.closest('[data-cursor]');
