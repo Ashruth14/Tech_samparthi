@@ -16,7 +16,6 @@ import { mountLoadingGate, toggleSound, playChime, isSoundEnabled } from './prel
 import { initScreenshotPasteWidget } from './screenshot-paste.js';
 import { saveLocalRegistration } from './portal-api.js';
 import { renderAdminShell, mountAdminPage } from './admin-page.js';
-import { mountHeroScene } from './hero-scene.js';
 import { initCustomCursor } from './cursor.js';
 import { mountMobileTabBar } from './mobile-nav.js';
 
@@ -39,7 +38,6 @@ let countdownTimer = null;
 let cleanupScroll = () => {};
 let cleanupNav = () => {};
 let cleanupPaste = () => {};
-let cleanupHero = () => {};
 let cleanupCursor = () => {};
 let cleanupMobileTab = () => {};
 let activeCategory = 'all';
@@ -213,9 +211,8 @@ function renderHome() {
     </aside>
 
     <main>
-      <!-- PROLOGUE HERO WITH WEBGL 3D & PARALLAX -->
+      <!-- PROLOGUE HERO — BOLD NEO-BRUTALIST POSTER -->
       <section class="hero-band">
-        <div class="hero-webgl" id="heroWebgl" aria-hidden="true"></div>
         <div class="container">
           <div class="hero-top-meta">
             <div class="eyebrow-tag">
@@ -1318,7 +1315,6 @@ function route(isInitial = false) {
   cleanupScroll();
   cleanupNav();
   cleanupPaste();
-  cleanupHero();
   cleanupCursor();
   cleanupMobileTab();
   clearInterval(countdownTimer);
@@ -1360,7 +1356,6 @@ function route(isInitial = false) {
     } else {
       window.scrollTo(0, 0);
     }
-    cleanupHero = mountHeroScene(document.getElementById('heroWebgl'), { variant: 'fest' });
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     cleanupMobileTab = mountMobileTabBar({ mode: 'home', onNavigate: smoothScrollTo });
