@@ -348,6 +348,7 @@ export function mountHeroScene(container, { variant = 'fest' } = {}) {
     depthWrite: false,
   });
   const dust = new THREE.Points(pGeo, pMat);
+  dust.visible = false; // clean gallery paper backdrop for Neo-Brutalist hero
   scene.add(dust);
 
   // Pointer & scroll reactivity

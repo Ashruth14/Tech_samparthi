@@ -2,13 +2,14 @@ import './styles/design-system.css';
 import './styles/editorial-upgrade.css';
 import './styles/luxury-polish.css';
 import './styles/mobile-experience.css';
+import './styles/neo-brutalism.css';
 import {
   EVENTS,
   EVENT_KEYS,
   MAIL,
   UPI_ID,
   PAYEE_NAME,
-  EVENT_FACULTY_COORDINATORS,
+  EVENT_STUDENT_COORDINATORS,
 } from './events.js';
 import { initScrollSystem, initActiveNav, smoothScrollTo, triggerRouteCurtain, playHeroEntrance } from './scroll.js';
 import { mountLoadingGate, toggleSound, playChime, isSoundEnabled } from './preloader.js';
@@ -103,8 +104,9 @@ function renderEventCards(category) {
     return EVENTS[slug].category === category;
   });
 
+  const palette = ['yellow', 'cyan', 'coral', 'violet'];
   return keys
-    .map((slug) => {
+    .map((slug, idx) => {
       const ev = EVENTS[slug];
       let variantClass = '';
       if (category !== 'all') {
@@ -112,19 +114,21 @@ function renderEventCards(category) {
         else if (keys.length === 2 || keys.length === 4) variantClass = ' event-card--wide';
         else if (keys.length === 3) variantClass = ' event-card--tall';
       }
+      const nbColor = ev.category === 'non-technical' ? (idx % 2 === 0 ? 'coral' : 'violet') : palette[idx % palette.length];
+      const trackLabel = ev.category === 'non-technical' ? 'Non-Technical' : 'Technical';
       return `
-        <a class="event-card${variantClass}" href="#${slug}" data-cursor="OPEN">
+        <a class="event-card${variantClass}" data-nb-color="${nbColor}" data-track="${ev.category}" href="#${slug}" data-cursor="OPEN">
           <span class="event-card__ghost-num" aria-hidden="true">${ev.num}</span>
           <div class="event-card__top">
             <span class="event-card__num">ARENA ${ev.num}</span>
-            <span class="event-card__badge">${ev.badge}</span>
+            <span class="event-card__track">${trackLabel}</span>
           </div>
           <div class="event-card__body">
             <h3 class="event-card__title">${ev.name}</h3>
             <p class="event-card__desc">${ev.tagline}</p>
           </div>
           <div class="event-card__meta">
-            <span>${ev.dateSummary}</span>
+            <span>${ev.badge}</span>
             <span>·</span>
             <span>${ev.roundsSummary}</span>
           </div>
@@ -214,16 +218,16 @@ function renderHome() {
                 <span class="hero-title__accent">2K27</span> <span class="hero-title__outline">FEST</span>
               </h1>
               <p class="hero-subtitle hero-anim">
-                Two days. Seven arenas. One convergence of researchers, C programmers, app innovators,
-                quiz specialists, blind coders, and competitive gamers.
+                Two days. Eight arenas. One bold convergence of researchers, C programmers, app innovators,
+                quiz specialists, blind coders, clue hunters, and competitive gamers.
               </p>
               <div class="hero-cta-row hero-anim">
                 <button type="button" class="btn btn--cyan btn--lg" data-magnetic="0.25" onclick="scrollSec(null,'events')">Explore 8 Arenas ↓</button>
                 <button type="button" class="btn btn--ghost-dark btn--lg" data-magnetic="0.18" onclick="scrollSec(null,'matrix')">Schedule Matrix</button>
               </div>
               <div class="hero-chips hero-anim">
-                <span class="spec-chip">08 Technical Events</span>
-                <span class="spec-chip">Solo &amp; Squad Formats</span>
+                <span class="spec-chip">06 Technical Events</span>
+                <span class="spec-chip">02 Non-Technical Events</span>
                 <span class="spec-chip">29 &amp; 30 January 2027</span>
               </div>
               <div class="hero-scroll-cue hero-anim">
@@ -231,32 +235,6 @@ function renderHome() {
                 <span>Scroll to explore</span>
               </div>
             </div>
-
-            <aside class="hero-panel" data-parallax="0.11" data-parallax-scope="hero" aria-label="Fest Countdown and Metadata">
-              <div class="hero-panel__head">
-                <span>Symposium Telemetry</span>
-                <span>NNRG // CSE</span>
-              </div>
-              <div class="countdown-box" id="festCountdown"></div>
-              <div class="hero-panel__rows">
-                <div class="hero-panel__row">
-                  <span class="hero-panel__label">Symposium Dates</span>
-                  <span class="hero-panel__val">29 &amp; 30 January 2027</span>
-                </div>
-                <div class="hero-panel__row">
-                  <span class="hero-panel__label">Venue</span>
-                  <span class="hero-panel__val">NNRG Integrated Campus</span>
-                </div>
-                <div class="hero-panel__row">
-                  <span class="hero-panel__label">Events Hosted</span>
-                  <span class="hero-panel__val">08 Flagship Tracks</span>
-                </div>
-                <div class="hero-panel__row">
-                  <span class="hero-panel__label">Entry Fee Range</span>
-                  <span class="hero-panel__val">₹100 – ₹400</span>
-                </div>
-              </div>
-            </aside>
           </div>
         </div>
 
@@ -299,7 +277,7 @@ function renderHome() {
               <p class="section-lead">
                 Hosted at Nalla Narasimha Reddy Education Society’s Group of Institutions – Integrated Campus
                 (UGC Autonomous Institution), TECH SAMPRATHI 2K27 brings together undergraduate innovators
-                across seven curated disciplines.
+                across eight curated disciplines.
               </p>
             </div>
           </div>
@@ -370,11 +348,10 @@ function renderHome() {
           </div>
 
           <div class="filter-bar" data-reveal>
-            <div class="filter-pills" role="tablist" aria-label="Filter events by participation type">
-              <button type="button" class="filter-pill is-active" data-filter="all">All Events (08)</button>
-              <button type="button" class="filter-pill" data-filter="team">Team Events (04)</button>
-              <button type="button" class="filter-pill" data-filter="solo">Solo &amp; Flexible (03)</button>
-              <button type="button" class="filter-pill" data-filter="online">Online Esports (01)</button>
+            <div class="filter-pills" role="tablist" aria-label="Filter events by category">
+              <button type="button" class="filter-pill is-active" data-filter="all">All (08)</button>
+              <button type="button" class="filter-pill" data-filter="technical">Technical (06)</button>
+              <button type="button" class="filter-pill" data-filter="non-technical">Non-Technical (02)</button>
             </div>
           </div>
 
@@ -435,7 +412,7 @@ function renderHome() {
         </div>
       </section>
 
-      <!-- ACT 04 FACULTY COORDINATORS BY EVENT -->
+      <!-- ACT 04 STUDENT COORDINATORS BY EVENT -->
       <section class="section section--surface" id="contact">
         <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">04</div>
         <div class="container">
@@ -445,20 +422,21 @@ function renderHome() {
               <span class="section-index__tag">Command Desk</span>
             </div>
             <div>
-              <h2 class="section-title">Faculty coordinators by <em>event</em>.</h2>
+              <h2 class="section-title">Student coordinators by <em>event</em>.</h2>
               <p class="section-lead">
-                Official Department of CSE faculty coordinator desk for TECH SAMPRATHI 2K27 — two dedicated
-                faculty coordinators assigned to every event.
+                Reach out to our Department of CSE student coordinators for TECH SAMPRATHI 2K27
+                registrations, event details, and on-campus assistance.
               </p>
             </div>
           </div>
 
           <div class="faculty-event-grid" data-reveal>
-            ${EVENT_KEYS.map((slug) => {
+            ${EVENT_KEYS.map((slug, idx) => {
               const ev = EVENTS[slug];
-              const coords = EVENT_FACULTY_COORDINATORS[slug] || [];
+              const coords = EVENT_STUDENT_COORDINATORS[slug] || [];
+              const nbColors = ['yellow', 'cyan', 'coral', 'violet'];
               return `
-                <article class="faculty-event-card">
+                <article class="faculty-event-card" data-nb-color="${nbColors[idx % nbColors.length]}">
                   <div class="faculty-event-card__head">
                     <h3 class="faculty-event-card__name">${ev.name}</h3>
                     <span class="faculty-event-card__num">EVENT ${ev.num}</span>
@@ -466,11 +444,11 @@ function renderHome() {
                   <div>
                     ${coords
                       .map(
-                        ([n, p, role]) => `
+                        ([n, p, year]) => `
                         <div class="coord-row">
                           <div>
-                            <strong>${n}</strong>
-                            <span class="coord-row__role">${role || 'Assistant Professor · CSE'}</span>
+                            <strong class="coord-row__name">${n}</strong>
+                            <span class="coord-row__role">${year}</span>
                           </div>
                           <a class="coord-row__phone" href="tel:${p}">${p}</a>
                         </div>`
@@ -482,11 +460,11 @@ function renderHome() {
             }).join('')}
           </div>
 
-          <div class="card" data-reveal style="margin-top: 22px;">
+          <div class="card nb-callout" data-reveal style="margin-top: 24px;">
             <div class="card__tag">Direct Email</div>
             <h3 class="card__title">Official submissions &amp; registration mail</h3>
             <p class="metric-cell__desc">
-              Email: <a href="mailto:${MAIL}" style="color: var(--accent); font-weight: 700; text-decoration: underline;">${MAIL}</a>
+              Email: <a href="mailto:${MAIL}" style="font-weight: 700; text-decoration: underline;">${MAIL}</a>
               &nbsp;·&nbsp; UPI Destination: <strong>${PAYEE_NAME}</strong> (<code>${UPI_ID}</code>)
             </p>
           </div>
@@ -1016,22 +994,22 @@ function renderEventDetail(slug) {
           <div class="section-header" data-reveal>
             <div class="section-index">
               <span class="section-index__num">DESK</span>
-              <span class="section-index__tag">Faculty Leads</span>
+              <span class="section-index__tag">Student Leads</span>
             </div>
             <div>
-              <h2 class="section-title">${ev.name} faculty coordinators.</h2>
-              <p class="section-lead">Reach out to the assigned Department of CSE faculty coordinators for ${ev.name}.</p>
+              <h2 class="section-title">${ev.name} student coordinators.</h2>
+              <p class="section-lead">Reach out to the assigned Department of CSE student coordinators for ${ev.name}.</p>
             </div>
           </div>
-          <div class="card" data-reveal style="max-width: 640px;">
-            <div class="card__tag">${ev.name} · Department of CSE</div>
-            ${(EVENT_FACULTY_COORDINATORS[slug] || [])
+          <div class="card" data-reveal style="max-width: 680px;">
+            <div class="card__tag">${ev.name} · Student Coordinators</div>
+            ${(EVENT_STUDENT_COORDINATORS[slug] || [])
               .map(
-                ([n, p, role]) => `
+                ([n, p, year]) => `
                 <div class="coord-row">
                   <div>
-                    <strong>${n}</strong>
-                    <span class="coord-row__role">${role || 'Assistant Professor · CSE'}</span>
+                    <strong class="coord-row__name">${n}</strong>
+                    <span class="coord-row__role">${year}</span>
                   </div>
                   <a class="coord-row__phone" href="tel:${p}">${p}</a>
                 </div>`

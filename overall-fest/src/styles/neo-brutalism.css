@@ -1,0 +1,766 @@
+/* ==========================================================================
+   TECH SAMPRATHI 2K27 — NEO-BRUTALISM × 60/40 COLOR SYSTEM
+   Guided by UI/UX Pro Max Neo-Brutalism rules:
+   - 60% Dominant Base: Raw Paper (#FFFDF5) & Absolute Ink (#0D0D0D)
+   - 40% Curated Complementary Accents: Yellow (#FFE600), Cyan (#38E4D3),
+     Coral (#FF6B4A), Violet (#B99AFF)
+   - Thick 3px solid borders, hard-edged offset shadows (zero blur),
+     bold Space Grotesk 700 typography, physical snap hover states.
+   ========================================================================== */
+
+:root {
+  --nb-paper: #fffdf5;
+  --nb-white: #ffffff;
+  --nb-ink: #0d0d0d;
+  --nb-muted: #3d3d3d;
+  --nb-yellow: #ffe600;
+  --nb-cyan: #38e4d3;
+  --nb-coral: #ff6b4a;
+  --nb-violet: #b99aff;
+  --nb-shadow: 5px 5px 0 #0d0d0d;
+  --nb-shadow-lg: 7px 7px 0 #0d0d0d;
+  --nb-shadow-sm: 3px 3px 0 #0d0d0d;
+  --nb-border: 3px solid #0d0d0d;
+  --nb-border-sm: 2px solid #0d0d0d;
+  --nb-radius: 4px;
+}
+
+/* Uniform 60% Base Canvas Across ENTIRE Website */
+html,
+body,
+main,
+.section,
+.section--surface,
+.section--dark,
+.section--subtle {
+  background: var(--nb-paper) !important;
+  color: var(--nb-ink) !important;
+}
+
+.film-grain {
+  opacity: 0.012 !important;
+}
+
+.scroll-progress {
+  height: 4px !important;
+  background: var(--nb-paper) !important;
+  border-bottom: 1px solid var(--nb-ink);
+}
+.scroll-progress__bar {
+  background: var(--nb-coral) !important;
+}
+
+/* Masthead & Navbar — Crisp Bold Neo-Brutalist Header */
+.masthead {
+  background: var(--nb-yellow) !important;
+  border-bottom: var(--nb-border) !important;
+  padding: 12px 0 !important;
+}
+.masthead__college {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+}
+.masthead__sub,
+.masthead__dept {
+  color: #1f1f1f !important;
+}
+
+.navbar {
+  background: var(--nb-paper) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: var(--nb-border) !important;
+  box-shadow: none !important;
+}
+
+.brand-mark {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+}
+.brand-mark__pill {
+  background: var(--nb-cyan) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border-sm) !important;
+  border-radius: 999px !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+
+.nav-link {
+  color: var(--nb-ink) !important;
+  font-weight: 600 !important;
+}
+.nav-link:hover,
+.nav-link.is-active {
+  color: var(--nb-ink) !important;
+  background: var(--nb-yellow) !important;
+  border-radius: var(--nb-radius) !important;
+}
+.nav-link__idx {
+  color: var(--nb-ink) !important;
+  opacity: 0.65 !important;
+}
+
+/* Neo-Brutalist Buttons — Sharp Edges, Hard Offset Shadows, Physical Snap */
+.btn {
+  border-radius: var(--nb-radius) !important;
+  border: var(--nb-border) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease !important;
+}
+.btn:hover {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 var(--nb-ink) !important;
+}
+.btn:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 var(--nb-ink) !important;
+}
+.btn--primary {
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+}
+.btn--primary:hover {
+  background: var(--nb-cyan) !important;
+  color: var(--nb-ink) !important;
+}
+.btn--cyan {
+  background: var(--nb-cyan) !important;
+  color: var(--nb-ink) !important;
+}
+.btn--cyan:hover {
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+}
+.btn--outline,
+.btn--ghost-dark {
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+}
+.btn--outline:hover,
+.btn--ghost-dark:hover {
+  background: var(--nb-violet) !important;
+  color: var(--nb-ink) !important;
+}
+
+.sound-mini-btn {
+  border-radius: var(--nb-radius) !important;
+  border: var(--nb-border-sm) !important;
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+
+/* ==========================================================================
+   HERO BAND — Unified Paper Base + Unobstructed 3D Laptop & Mouse
+   ========================================================================== */
+.hero-band {
+  min-height: calc(100svh - 118px) !important;
+  background:
+    linear-gradient(90deg, rgba(13, 13, 13, 0.04) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(13, 13, 13, 0.04) 1px, transparent 1px),
+    var(--nb-paper) !important;
+  background-size: 48px 48px !important;
+  color: var(--nb-ink) !important;
+  border-bottom: var(--nb-border) !important;
+  padding-top: clamp(28px, 4vw, 52px) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Make the 3D Laptop & Mouse sit clearly on the right with ZERO overlapping box */
+.hero-split {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+  align-items: center !important;
+  min-height: clamp(440px, 60vh, 620px);
+}
+.hero-webgl {
+  opacity: 1 !important;
+  z-index: 1 !important;
+}
+.hero-band > .container {
+  position: relative;
+  z-index: 2;
+}
+.hero-top-meta {
+  border-bottom: var(--nb-border-sm) !important;
+  padding-bottom: 14px !important;
+  margin-bottom: clamp(22px, 3vw, 40px) !important;
+}
+.eyebrow-tag,
+.meta-crumbs {
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.eyebrow-tag__dot {
+  background: var(--nb-coral) !important;
+  border: 2px solid var(--nb-ink);
+}
+
+.hero-chapter-stamp {
+  display: inline-flex;
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border-sm) !important;
+  box-shadow: 3px 3px 0 var(--nb-ink) !important;
+  padding: 6px 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+}
+
+.hero-title {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+  letter-spacing: -0.045em !important;
+  line-height: 0.95 !important;
+}
+.hero-title__serif {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+  background: var(--nb-yellow);
+  padding: 0 10px;
+  border: var(--nb-border-sm);
+  box-shadow: 4px 4px 0 var(--nb-ink);
+  display: inline-block;
+  margin: 4px 0;
+}
+.hero-title__accent {
+  color: var(--nb-coral) !important;
+}
+.hero-title__outline {
+  color: var(--nb-ink) !important;
+  -webkit-text-stroke: 0 !important;
+  background: var(--nb-cyan);
+  padding: 0 10px;
+  border: var(--nb-border-sm);
+  box-shadow: 4px 4px 0 var(--nb-ink);
+  display: inline-block;
+}
+.hero-subtitle {
+  color: var(--nb-muted) !important;
+  font-weight: 500 !important;
+  max-width: 44ch;
+  background: rgba(255, 253, 245, 0.88);
+  padding: 8px 0;
+}
+.spec-chip {
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border-sm) !important;
+  border-radius: 999px !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.hero-scroll-cue {
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.hero-scroll-cue__line {
+  background: var(--nb-ink) !important;
+  height: 2px !important;
+}
+
+/* Marquee Story Ribbon */
+.story-ribbon {
+  background: var(--nb-ink) !important;
+  color: var(--nb-yellow) !important;
+  border-top: var(--nb-border) !important;
+  border-bottom: none !important;
+  font-weight: 700 !important;
+  padding: 14px 0 !important;
+}
+
+/* Consistent Section Headers & Borders */
+.section {
+  border-bottom: var(--nb-border) !important;
+  padding: clamp(64px, 8vw, 108px) 0 !important;
+}
+.chapter-watermark {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+  opacity: 0.055 !important;
+}
+.section-header {
+  border-bottom: var(--nb-border) !important;
+  padding-bottom: 24px !important;
+}
+.section-index__num {
+  display: inline-block;
+  background: var(--nb-ink) !important;
+  color: var(--nb-yellow) !important;
+  padding: 4px 10px;
+  font-weight: 700 !important;
+  border-radius: var(--nb-radius);
+}
+.section-index__tag {
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.section-title {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+  letter-spacing: -0.04em !important;
+}
+.section-title em {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  background: var(--nb-cyan);
+  color: var(--nb-ink) !important;
+  padding: 0 8px;
+  border: var(--nb-border-sm);
+  box-shadow: 3px 3px 0 var(--nb-ink);
+}
+.section-lead {
+  color: var(--nb-muted) !important;
+  font-weight: 500 !important;
+}
+
+/* ACT 01 METRICS — 60/40 Multicolor Neo-Brutalist Blocks */
+.metrics-grid {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  gap: 18px !important;
+  overflow: visible !important;
+}
+.metric-cell {
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
+  background: var(--nb-white) !important;
+  transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+}
+.metric-cell::before {
+  display: none !important;
+}
+.metric-cell:nth-child(1) { background: var(--nb-yellow) !important; }
+.metric-cell:nth-child(2) { background: var(--nb-cyan) !important; }
+.metric-cell:nth-child(3) { background: var(--nb-violet) !important; }
+.metric-cell:hover {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+}
+.metric-cell__kicker,
+.metric-cell__title,
+.metric-cell__desc {
+  color: var(--nb-ink) !important;
+}
+.metric-cell__value {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+}
+
+/* Story Interlude — Unified High-Contrast Accent Band */
+.story-interlude {
+  background: var(--nb-coral) !important;
+  color: var(--nb-ink) !important;
+  border-top: none !important;
+  border-bottom: var(--nb-border) !important;
+}
+.story-interlude__kicker {
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.story-interlude__headline {
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.story-interlude__headline span {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  background: var(--nb-yellow);
+  color: var(--nb-ink) !important;
+  padding: 0 10px;
+  border: var(--nb-border-sm);
+}
+.bento-reel__item {
+  background: var(--nb-paper) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
+  backdrop-filter: none !important;
+}
+.bento-reel__item:hover {
+  background: var(--nb-yellow) !important;
+  transform: translate(2px, 2px) !important;
+  box-shadow: 3px 3px 0 var(--nb-ink) !important;
+}
+.bento-reel__num { color: var(--nb-ink) !important; font-weight: 700 !important; }
+.bento-reel__title {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  font-size: 26px !important;
+  color: var(--nb-ink) !important;
+}
+.bento-reel__meta { color: var(--nb-muted) !important; font-weight: 600 !important; }
+
+/* ==========================================================================
+   ACT 02 — ONLY 3 FILTERS (ALL / TECHNICAL / NON-TECHNICAL) & MULTICOLOR CARDS
+   ========================================================================== */
+.filter-pills {
+  gap: 12px !important;
+}
+.filter-pill {
+  border-radius: var(--nb-radius) !important;
+  border: var(--nb-border) !important;
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  padding: 11px 22px !important;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease !important;
+}
+.filter-pill:hover {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 var(--nb-ink) !important;
+}
+.filter-pill.is-active {
+  background: var(--nb-ink) !important;
+  color: var(--nb-yellow) !important;
+  box-shadow: 3px 3px 0 var(--nb-coral) !important;
+}
+.filter-pill[data-filter="technical"].is-active {
+  background: var(--nb-cyan) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+}
+.filter-pill[data-filter="non-technical"].is-active {
+  background: var(--nb-coral) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+}
+
+.event-card {
+  grid-column: span 3;
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+.event-card::before {
+  display: none !important;
+}
+.event-card[data-nb-color="yellow"] { background: var(--nb-yellow) !important; }
+.event-card[data-nb-color="cyan"]   { background: var(--nb-cyan) !important; }
+.event-card[data-nb-color="coral"]  { background: #ff9f89 !important; }
+.event-card[data-nb-color="violet"] { background: var(--nb-violet) !important; }
+
+.event-card__ghost-num {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  color: rgba(13, 13, 13, 0.09) !important;
+  top: 4px !important;
+  right: 12px !important;
+  font-size: 72px !important;
+}
+.event-card__num {
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.event-card__track {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: var(--nb-border-sm);
+  background: var(--nb-white);
+  color: var(--nb-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.event-card__title {
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.event-card__desc,
+.event-card__meta,
+.event-card__fee,
+.event-card__fee small {
+  color: #1c1c1c !important;
+}
+.event-card__foot {
+  border-top: var(--nb-border-sm) !important;
+}
+.event-card__arrow {
+  border-radius: var(--nb-radius) !important;
+  border: var(--nb-border-sm) !important;
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .event-card:hover {
+    transform: translate(3px, 3px) !important;
+    box-shadow: 2px 2px 0 var(--nb-ink) !important;
+  }
+  .event-card:hover .event-card__arrow {
+    background: var(--nb-ink) !important;
+    color: var(--nb-yellow) !important;
+    transform: rotate(45deg) !important;
+  }
+  .event-card:hover .event-card__title,
+  .event-card:hover .event-card__desc,
+  .event-card:hover .event-card__meta,
+  .event-card:hover .event-card__num,
+  .event-card:hover .event-card__fee,
+  .event-card:hover .event-card__fee small {
+    color: var(--nb-ink) !important;
+  }
+  .event-card:hover .event-card__ghost-num {
+    color: rgba(13, 13, 13, 0.16) !important;
+  }
+  .event-card:hover .event-card__foot {
+    border-top-color: var(--nb-ink) !important;
+  }
+  .event-card[data-nb-color="yellow"]:hover { background: var(--nb-yellow) !important; }
+  .event-card[data-nb-color="cyan"]:hover   { background: var(--nb-cyan) !important; }
+  .event-card[data-nb-color="coral"]:hover  { background: #ff9f89 !important; }
+  .event-card[data-nb-color="violet"]:hover { background: var(--nb-violet) !important; }
+}
+
+/* ==========================================================================
+   ACT 03 — MATRIX TABLE (Unified Neo-Brutalist Surface)
+   ========================================================================== */
+.matrix-wrap {
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow-lg) !important;
+  background: var(--nb-white) !important;
+}
+.matrix-table th {
+  background: var(--nb-ink) !important;
+  color: var(--nb-yellow) !important;
+  font-weight: 700 !important;
+  border-bottom: var(--nb-border) !important;
+}
+.matrix-table td {
+  color: var(--nb-ink) !important;
+  border-bottom: 2px solid var(--nb-ink) !important;
+}
+.matrix-table td strong[style] {
+  color: var(--nb-ink) !important;
+}
+.matrix-table tbody tr:hover {
+  background: var(--nb-yellow) !important;
+}
+.matrix-table tbody tr:hover td:first-child {
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   ACT 04 — STUDENT COORDINATORS (Bold Multicolor Directory)
+   ========================================================================== */
+.faculty-event-card {
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
+  background: var(--nb-white) !important;
+  transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+}
+.faculty-event-card::before {
+  display: none !important;
+}
+.faculty-event-card[data-nb-color="yellow"] .faculty-event-card__head { background: var(--nb-yellow); }
+.faculty-event-card[data-nb-color="cyan"]   .faculty-event-card__head { background: var(--nb-cyan); }
+.faculty-event-card[data-nb-color="coral"]  .faculty-event-card__head { background: #ff9f89; }
+.faculty-event-card[data-nb-color="violet"] .faculty-event-card__head { background: var(--nb-violet); }
+
+.faculty-event-card {
+  padding: 0 !important;
+  overflow: hidden;
+}
+.faculty-event-card__head {
+  padding: 16px 22px !important;
+  margin: 0 !important;
+  border-bottom: var(--nb-border) !important;
+}
+.faculty-event-card > div:last-child {
+  padding: 8px 22px 14px;
+}
+.faculty-event-card__name {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  font-size: 21px !important;
+  color: var(--nb-ink) !important;
+}
+.faculty-event-card__num {
+  color: var(--nb-ink) !important;
+  background: var(--nb-white);
+  border: var(--nb-border-sm);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-weight: 700 !important;
+}
+.faculty-event-card:hover {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+}
+.coord-row {
+  border-bottom: 1.5px dashed rgba(13, 13, 13, 0.25) !important;
+}
+.coord-row:last-child {
+  border-bottom: none !important;
+}
+.coord-row__name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--nb-ink);
+  display: block;
+}
+.coord-row__role {
+  color: var(--nb-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+.coord-row__phone {
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border-sm) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+  font-weight: 700 !important;
+  padding: 6px 12px !important;
+}
+.coord-row__phone:hover {
+  background: var(--nb-ink) !important;
+  color: var(--nb-yellow) !important;
+}
+
+.nb-callout {
+  background: var(--nb-yellow) !important;
+}
+
+/* General Cards, Round Cards, Forms, Notice, Inputs */
+.card,
+.round-card,
+.form-panel,
+.notice {
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
+}
+.card__tag {
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border-sm);
+  display: inline-block;
+  padding: 3px 9px;
+  font-weight: 700 !important;
+}
+input,
+select,
+textarea {
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border-sm) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  background: #fffbe0 !important;
+  border-color: var(--nb-ink) !important;
+}
+
+/* Chapter Rail */
+.chapter-rail__dot {
+  border-radius: var(--nb-radius) !important;
+  border: var(--nb-border-sm) !important;
+  background: var(--nb-white) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+  font-weight: 700 !important;
+}
+.chapter-rail__dot.is-active {
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+}
+
+/* Footer — Strong Consistent Neo-Brutalist Closing Band */
+.footer {
+  background: var(--nb-ink) !important;
+  color: var(--nb-paper) !important;
+  border-top: var(--nb-border) !important;
+}
+.admin-trigger {
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border-sm) !important;
+  border-radius: var(--nb-radius) !important;
+  font-weight: 700 !important;
+}
+.admin-trigger:hover {
+  background: var(--nb-cyan) !important;
+  color: var(--nb-ink) !important;
+}
+
+/* Mobile Neo-Brutalism overrides for Matrix Cards & Tab Bar */
+@media (max-width: 768px) {
+  .hero-split {
+    grid-template-columns: 1fr !important;
+    min-height: auto !important;
+  }
+  .hero-webgl {
+    opacity: 0.22 !important;
+  }
+  .mobile-tabbar {
+    background: var(--nb-paper) !important;
+    border-top: var(--nb-border) !important;
+  }
+  .mobile-tab.is-active {
+    background: var(--nb-yellow) !important;
+    color: var(--nb-ink) !important;
+    border: var(--nb-border-sm) !important;
+    border-radius: var(--nb-radius) !important;
+  }
+  .matrix-wrap {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .matrix-table tr {
+    background: var(--nb-white) !important;
+    border: var(--nb-border) !important;
+    border-radius: var(--nb-radius) !important;
+    box-shadow: var(--nb-shadow) !important;
+  }
+  .matrix-table td {
+    border-bottom: 1.5px solid rgba(13, 13, 13, 0.14) !important;
+  }
+  .matrix-table td::before {
+    color: var(--nb-muted) !important;
+    font-weight: 700 !important;
+  }
+}
