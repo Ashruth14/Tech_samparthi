@@ -1,6 +1,7 @@
 import './styles/design-system.css';
 import './styles/editorial-upgrade.css';
 import './styles/luxury-polish.css';
+import './styles/mobile-experience.css';
 import {
   EVENTS,
   EVENT_KEYS,
@@ -16,6 +17,7 @@ import { saveLocalRegistration } from './portal-api.js';
 import { renderAdminShell, mountAdminPage } from './admin-page.js';
 import { mountHeroScene } from './hero-scene.js';
 import { initCustomCursor } from './cursor.js';
+import { mountMobileTabBar } from './mobile-nav.js';
 
 const app = document.getElementById('app');
 let countdownTimer = null;
@@ -24,6 +26,7 @@ let cleanupNav = () => {};
 let cleanupPaste = () => {};
 let cleanupHero = () => {};
 let cleanupCursor = () => {};
+let cleanupMobileTab = () => {};
 let activeCategory = 'all';
 
 const BASE = import.meta.env.BASE_URL;
@@ -416,13 +419,13 @@ function renderHome() {
                   const ev = EVENTS[slug];
                   return `
                     <tr>
-                      <td><code>${ev.num}</code></td>
-                      <td><strong>${ev.name}</strong></td>
-                      <td>${ev.badge}</td>
-                      <td><strong style="color: var(--accent-cyan);">${ev.feeShort}</strong> <small style="opacity:.75">${ev.feeSub}</small></td>
-                      <td>${ev.roundsSummary}</td>
-                      <td>${ev.recognitionSummary}</td>
-                      <td><a class="btn btn--cyan btn--sm" href="#${slug}">Open ↗</a></td>
+                      <td data-label="No."><code>${ev.num}</code></td>
+                      <td data-label="Event"><strong>${ev.name}</strong></td>
+                      <td data-label="Format">${ev.badge}</td>
+                      <td data-label="Fee"><strong style="color: var(--accent-cyan);">${ev.feeShort}</strong> <small style="opacity:.75">${ev.feeSub}</small></td>
+                      <td data-label="Structure">${ev.roundsSummary}</td>
+                      <td data-label="Recognition">${ev.recognitionSummary}</td>
+                      <td data-label="Details"><a class="btn btn--cyan btn--sm" href="#${slug}">Open ↗</a></td>
                     </tr>
                   `;
                 }).join('')}
@@ -1310,6 +1313,7 @@ function route(isInitial = false) {
   cleanupPaste();
   cleanupHero();
   cleanupCursor();
+  cleanupMobileTab();
   clearInterval(countdownTimer);
 
   const hash = location.hash.slice(1);
@@ -1326,6 +1330,7 @@ function route(isInitial = false) {
     mountAdminPage({ showEventFilter: true });
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
+    cleanupMobileTab = mountMobileTabBar({ mode: 'admin', onNavigate: smoothScrollTo });
     return;
   }
 
@@ -1336,6 +1341,7 @@ function route(isInitial = false) {
     window.scrollTo(0, 0);
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
+    cleanupMobileTab = mountMobileTabBar({ mode: 'event', onNavigate: smoothScrollTo });
     const ids = ['about', ...EVENTS[hash].sections.map((s) => s.id), 'payment', 'register'];
     cleanupNav = initActiveNav(ids);
   } else {
@@ -1350,6 +1356,7 @@ function route(isInitial = false) {
     cleanupHero = mountHeroScene(document.getElementById('heroWebgl'), { variant: 'fest' });
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
+    cleanupMobileTab = mountMobileTabBar({ mode: 'home', onNavigate: smoothScrollTo });
     cleanupNav = initActiveNav(['overview', 'events', 'matrix', 'contact']);
   }
 }

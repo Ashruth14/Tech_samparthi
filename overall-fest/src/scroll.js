@@ -278,6 +278,9 @@ export function initActiveNav(sectionIds) {
   const setActive = (id) => {
     navLinks.forEach((l) => l.classList.toggle('is-active', l.dataset.navTarget === id));
     railDots.forEach((d) => d.classList.toggle('is-active', d.dataset.railTarget === id));
+    document.querySelectorAll('.mobile-tab[data-tab-target]').forEach((t) => {
+      t.classList.toggle('is-active', t.dataset.tabTarget === id);
+    });
   };
 
   const observer = new IntersectionObserver(
