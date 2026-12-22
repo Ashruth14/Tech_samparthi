@@ -373,13 +373,14 @@
   box-shadow: none !important;
 }
 
-/* Asymmetric Bento Event Cards: museum-grade surface craft */
+/* Uniform Editorial Event Cards (4 per row × 2 rows = 8 balanced cards) */
 .event-card {
+  grid-column: span 3;
   border: 1px solid var(--hairline) !important;
   border-radius: 16px !important;
   box-shadow: none !important;
   background: #fcfbf8 !important;
-  padding: clamp(26px, 3vw, 36px) !important;
+  padding: clamp(24px, 2.4vw, 30px) !important;
   transition: transform 0.45s var(--ease-silk), border-color 0.35s ease, background-color 0.35s ease, box-shadow 0.45s var(--ease-silk) !important;
 }
 .event-card:hover {

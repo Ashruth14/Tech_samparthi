@@ -104,16 +104,13 @@ function renderEventCards(category) {
   });
 
   return keys
-    .map((slug, idx) => {
+    .map((slug) => {
       const ev = EVENTS[slug];
       let variantClass = '';
-      if (category === 'all') {
-        if (ev.featured) variantClass = ' event-card--featured';
-        else if (idx === 4) variantClass = ' event-card--accent';
-      } else if (keys.length === 1) {
-        variantClass = ' event-card--full';
-      } else if (keys.length === 2 || keys.length === 4) {
-        variantClass = ' event-card--wide';
+      if (category !== 'all') {
+        if (keys.length === 1) variantClass = ' event-card--full';
+        else if (keys.length === 2 || keys.length === 4) variantClass = ' event-card--wide';
+        else if (keys.length === 3) variantClass = ' event-card--tall';
       }
       return `
         <a class="event-card${variantClass}" href="#${slug}" data-cursor="ENTER">
