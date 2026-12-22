@@ -1,0 +1,63 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install and build Overall Fest
+        working-directory: overall-fest
+        run: |
+          npm ci
+          npx vite build --base=/Tech_samparthi/
+
+      - name: Install and build Paper Presentation
+        working-directory: paper-presentation
+        run: |
+          npm ci
+          npx vite build --base=/Tech_samparthi/paper-presentation/
+
+      - name: Assemble GitHub Pages output
+        run: |
+          rm -rf _site
+          mkdir -p _site/paper-presentation
+          cp -r overall-fest/dist/* _site/
+          cp -r paper-presentation/dist/* _site/paper-presentation/
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

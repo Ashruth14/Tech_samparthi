@@ -26,6 +26,7 @@ let cleanupHero = () => {};
 let cleanupCursor = () => {};
 let activeCategory = 'all';
 
+const BASE = import.meta.env.BASE_URL;
 const esc = (val) =>
   String(val ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;',
@@ -40,14 +41,14 @@ function mastheadHTML() {
     <header class="masthead">
       <div class="container masthead__grid">
         <div class="masthead__identity">
-          <img class="masthead__logo" src="/assets/nnrg-logo.jpg" alt="NNRG Logo" />
+          <img class="masthead__logo" src="${BASE}assets/nnrg-logo.jpg" alt="NNRG Logo" />
           <div class="masthead__text">
             <p class="masthead__college">NALLA NARASIMHA REDDY</p>
             <p class="masthead__sub">Education Society’s Group of Institutions – Integrated Campus · (UGC Autonomous Institution)</p>
             <p class="masthead__dept">School of Engineering · Department of Computer Science &amp; Engineering</p>
           </div>
         </div>
-        <img class="masthead__badge" src="/assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
+        <img class="masthead__badge" src="${BASE}assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
       </div>
     </header>
   `;
@@ -60,8 +61,8 @@ function footerHTML() {
         <div class="footer__grid">
           <div>
             <div class="footer__logos">
-              <img src="/assets/nnrg-badge.png" alt="NNRG Integrated Campus Logo" />
-              <img src="/assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
+              <img src="${BASE}assets/nnrg-badge.png" alt="NNRG Integrated Campus Logo" />
+              <img src="${BASE}assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
             </div>
             <p class="footer__title">TECH SAMPRATHI 2K27</p>
             <p class="footer__copy">
@@ -806,7 +807,7 @@ function renderEventDetail(slug) {
               <div class="card__tag">Scan to Pay</div>
               <h3 class="card__title">Official UPI QR Scanner</h3>
               <div class="qr-box">
-                <img src="/assets/upi-qr.svg" alt="Official UPI Payment QR Scanner for Rakam Sai Dhanush Kumar" />
+                <img src="${BASE}assets/upi-qr.svg" alt="Official UPI Payment QR Scanner for Rakam Sai Dhanush Kumar" />
               </div>
               <strong>${PAYEE_NAME}</strong>
               <div class="upi-pill">UPI ID: ${UPI_ID}</div>

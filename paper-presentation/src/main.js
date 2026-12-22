@@ -55,6 +55,7 @@ const CHAPTERS = [
   ['coordinators', '09'],
 ];
 
+const BASE = import.meta.env.BASE_URL;
 const esc = (val) =>
   String(val ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;',
@@ -76,14 +77,14 @@ function mastheadHTML() {
     <header class="masthead">
       <div class="container masthead__grid">
         <div class="masthead__identity">
-          <img class="masthead__logo" src="/assets/nnrg-logo.jpg" alt="NNRG Logo" />
+          <img class="masthead__logo" src="${BASE}assets/nnrg-logo.jpg" alt="NNRG Logo" />
           <div class="masthead__text">
             <p class="masthead__college">NALLA NARASIMHA REDDY</p>
             <p class="masthead__sub">Education Society’s Group of Institutions – Integrated Campus · (UGC Autonomous Institution)</p>
             <p class="masthead__dept">School of Engineering · Department of Computer Science &amp; Engineering</p>
           </div>
         </div>
-        <img class="masthead__badge" src="/assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
+        <img class="masthead__badge" src="${BASE}assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
       </div>
     </header>
   `;
@@ -96,8 +97,8 @@ function footerHTML() {
         <div class="footer__grid">
           <div>
             <div class="footer__logos">
-              <img src="/assets/nnrg-logo.jpg" alt="NNRG Logo" />
-              <img src="/assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
+              <img src="${BASE}assets/nnrg-logo.jpg" alt="NNRG Logo" />
+              <img src="${BASE}assets/naac-nba-logo.png" alt="NAAC A+ and NBA Accredited" />
             </div>
             <p class="footer__title">TECH SAMPRATHI 2K27 — PAPER PRESENTATION</p>
             <p class="footer__copy">
@@ -594,7 +595,7 @@ function renderPaperSite() {
               <h3 class="card__title">Scan to pay ₹400</h3>
               <div class="qr-box">
                 <img
-                  src="/assets/paytm-original-qr.jpg"
+                  src="${BASE}assets/paytm-original-qr.jpg"
                   alt="Original Paytm payment QR supplied by the organizer"
                 />
               </div>
