@@ -44,6 +44,11 @@ export function initCustomCursor() {
     }
 
     const target = e.target;
+    const isDarkSurface = Boolean(
+      target?.closest('.hero-band, .section--dark, .story-interlude, .footer, .event-card--featured, .event-card--accent, .ttr-loader')
+    );
+    cursor.dataset.tone = isDarkSurface ? 'dark' : 'light';
+
     if (target?.closest('[data-cursor]')) {
       const el = target.closest('[data-cursor]');
       setMode('label', el.getAttribute('data-cursor') || 'VIEW');
@@ -67,8 +72,8 @@ export function initCustomCursor() {
   const onUp = () => cursor.classList.remove('is-down');
 
   const tick = () => {
-    rx += (mx - rx) * 0.16;
-    ry += (my - ry) * 0.16;
+    rx += (mx - rx) * 0.13;
+    ry += (my - ry) * 0.13;
     if (ring) {
       ring.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0)`;
     }

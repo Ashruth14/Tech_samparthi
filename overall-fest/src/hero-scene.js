@@ -404,17 +404,17 @@ export function mountHeroScene(container, { variant = 'fest' } = {}) {
     if (!visible || document.hidden) return;
 
     const t = reducedMotion ? 0 : (now - startTime) * 0.001;
-    smoothPtr.x += (targetPtr.x - smoothPtr.x) * 0.055;
-    smoothPtr.y += (targetPtr.y - smoothPtr.y) * 0.055;
+    smoothPtr.x += (targetPtr.x - smoothPtr.x) * 0.038;
+    smoothPtr.y += (targetPtr.y - smoothPtr.y) * 0.038;
 
     const baseRotY = isMobile ? -0.22 : -0.44;
-    desk.rotation.y = baseRotY + smoothPtr.x * 0.24 + scrollRatio * 0.55;
-    desk.rotation.x = 0.08 - smoothPtr.y * 0.12 + scrollRatio * 0.18;
-    desk.position.y = -0.35 + Math.sin(t * 1.1) * 0.085 - scrollRatio * 0.6;
+    desk.rotation.y = baseRotY + smoothPtr.x * 0.22 + scrollRatio * 0.5;
+    desk.rotation.x = 0.08 - smoothPtr.y * 0.1 + scrollRatio * 0.16;
+    desk.position.y = -0.35 + Math.sin(t * 0.65) * 0.085 - scrollRatio * 0.55;
 
     // Gentle living tilt on the mouse
-    mouse.rotation.y = 0.24 + Math.sin(t * 0.85) * 0.06 + smoothPtr.x * 0.18;
-    mouse.position.y = Math.sin(t * 1.4 + 0.8) * 0.03;
+    mouse.rotation.y = 0.24 + Math.sin(t * 0.55) * 0.06 + smoothPtr.x * 0.16;
+    mouse.position.y = Math.sin(t * 0.85 + 0.8) * 0.025;
 
     // Lid responds subtly to scroll
     lidPivot.rotation.x = -0.34 - Math.min(scrollRatio * 0.25, 0.28);

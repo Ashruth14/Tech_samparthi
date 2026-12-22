@@ -778,8 +778,8 @@
 /* Progressive Reveal polish */
 .js-anim [data-reveal] {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.78s var(--ease-expo), transform 0.78s var(--ease-expo);
+  transform: translateY(34px);
+  transition: opacity 1.12s var(--ease-expo), transform 1.12s var(--ease-expo);
 }
 
 .js-anim [data-reveal].is-visible {

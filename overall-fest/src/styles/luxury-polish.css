@@ -506,41 +506,76 @@
   border-bottom: 1px solid rgba(244, 241, 234, 0.08);
 }
 
-/* Custom Cursor: whisper-quiet, refined editorial reticle */
+/* Custom Cursor: adaptive high-craft editorial reticle (auto-adapts dark/light) */
 .custom-cursor__dot {
   width: 6px;
   height: 6px;
   margin: -3px 0 0 -3px;
-  background: var(--luxury-teal);
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75);
+  background: var(--ink-primary);
+  box-shadow: 0 0 0 1.5px rgba(246, 244, 239, 0.85);
+  transition: background-color 0.28s ease, opacity 0.22s ease, transform 0.08s linear;
 }
 .custom-cursor__ring {
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  border: 1px solid rgba(13, 116, 130, 0.65);
-  background: transparent;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 1.25px solid rgba(13, 14, 17, 0.48);
+  background: rgba(246, 244, 239, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  transition: width 0.38s var(--ease-silk), height 0.38s var(--ease-silk), margin 0.38s var(--ease-silk), background-color 0.32s ease, border-color 0.32s ease;
+}
+
+/* Auto-adapt seamlessly on dark hero / dark bands / loader */
+.custom-cursor[data-tone="dark"] .custom-cursor__dot {
+  background: var(--luxury-gold);
+  box-shadow: 0 0 0 1.5px rgba(12, 13, 16, 0.75);
+}
+.custom-cursor[data-tone="dark"] .custom-cursor__ring {
+  border-color: rgba(244, 241, 234, 0.56);
+  background: rgba(244, 241, 234, 0.05);
   box-shadow: none;
 }
+
 .custom-cursor[data-mode="hover"] .custom-cursor__ring {
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
-  background: rgba(13, 116, 130, 0.08);
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  background: rgba(13, 116, 130, 0.1);
   border-color: var(--luxury-teal);
 }
+.custom-cursor[data-tone="dark"][data-mode="hover"] .custom-cursor__ring {
+  background: rgba(212, 178, 106, 0.14);
+  border-color: var(--luxury-gold);
+}
+
 .custom-cursor[data-mode="label"] .custom-cursor__ring {
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
   background: var(--ink-primary);
   border-color: var(--ink-primary);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+}
+.custom-cursor[data-tone="dark"][data-mode="label"] .custom-cursor__ring {
+  background: var(--luxury-gold);
+  border-color: var(--luxury-gold);
 }
 .custom-cursor[data-mode="label"] .custom-cursor__label {
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
   color: var(--luxury-paper);
   font-size: 9px;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+.custom-cursor[data-tone="dark"][data-mode="label"] .custom-cursor__label {
+  color: var(--luxury-obsidian);
+}
+.custom-cursor.is-down .custom-cursor__ring {
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
 }
 
 /* Chapter rail dots */

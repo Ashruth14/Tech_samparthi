@@ -525,14 +525,14 @@ export function mountLoadingGate({
     smoothPtr.y += (targetPtr.y - smoothPtr.y) * 0.05;
 
     if (ribbonMat && secMat && group) {
-      ribbonMat.uniforms.uTime.value = t * 0.42;
+      ribbonMat.uniforms.uTime.value = t * 0.28;
       ribbonMat.uniforms.uPointer.value.set(smoothPtr.x, smoothPtr.y);
-      secMat.uniforms.uTime.value = t * 0.3;
+      secMat.uniforms.uTime.value = t * 0.2;
       secMat.uniforms.uPointer.value.set(smoothPtr.x, smoothPtr.y);
 
-      group.rotation.y = -0.25 + t * 0.065 + smoothPtr.x * 0.24;
-      group.rotation.x = 0.32 + Math.sin(t * 0.18) * 0.07 - smoothPtr.y * 0.15;
-      group.rotation.z = -0.18 + Math.cos(t * 0.14) * 0.04;
+      group.rotation.y = -0.25 + t * 0.045 + smoothPtr.x * 0.22;
+      group.rotation.x = 0.32 + Math.sin(t * 0.14) * 0.06 - smoothPtr.y * 0.14;
+      group.rotation.z = -0.18 + Math.cos(t * 0.11) * 0.035;
     }
 
     camera.lookAt(0, 0, 0);
@@ -542,11 +542,11 @@ export function mountLoadingGate({
 
   // PHASE 01 & 02 — Slow, serene atmospheric emergence & 3D ribbon intro via GSAP
   if (ribbonMat && secMat && group) {
-    gsap.to(ribbonMat.uniforms.uOpacity, { value: 1, duration: 2.2, ease: 'power2.out' });
-    gsap.to(secMat.uniforms.uOpacity, { value: 0.26, duration: 2.8, ease: 'power2.out', delay: 0.4 });
-    gsap.fromTo(group.scale, { x: 0.82, y: 0.82, z: 0.82 }, { x: 1, y: 1, z: 1, duration: 3.4, ease: 'power3.out' });
+    gsap.to(ribbonMat.uniforms.uOpacity, { value: 1, duration: 2.6, ease: 'power2.out' });
+    gsap.to(secMat.uniforms.uOpacity, { value: 0.26, duration: 3.2, ease: 'power2.out', delay: 0.45 });
+    gsap.fromTo(group.scale, { x: 0.82, y: 0.82, z: 0.82 }, { x: 1, y: 1, z: 1, duration: 4.0, ease: 'power2.out' });
   }
-  gsap.fromTo(subtitleEl, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 1.8, ease: 'power3.out', delay: 0.6 });
+  gsap.fromTo(subtitleEl, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 2.1, ease: 'power2.out', delay: 0.7 });
 
   // PHASE 03 — Wait for intro animation + real assets, then reveal Enter button (no side bar)
   let ready = false;
@@ -555,7 +555,7 @@ export function mountLoadingGate({
       if (ribbonMat) ribbonMat.uniforms.uProgress.value = p;
       if (secMat) secMat.uniforms.uProgress.value = p;
     },
-    reducedMotion ? 200 : 3800
+    reducedMotion ? 200 : 4400
   ).then(() => {
     ready = true;
     gate.classList.add('is-ready');
