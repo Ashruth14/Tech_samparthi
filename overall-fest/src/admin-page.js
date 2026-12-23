@@ -79,8 +79,8 @@ function detectDuplicates(rows) {
   const utrMap = new Map();
 
   for (const r of rows) {
-    if (r.proof_data_url) {
-      const key = fingerprintDataUrl(r.proof_data_url);
+    if (r.proof_hash || r.proof_data_url) {
+      const key = r.proof_hash || fingerprintDataUrl(r.proof_data_url);
       if (!proofMap.has(key)) proofMap.set(key, []);
       proofMap.get(key).push(r);
     }
@@ -372,7 +372,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
               : displayStatus === 'Rejected'
                 ? 'status-pill status-pill--rejected'
                 : 'status-pill status-pill--unpaid';
-          const hasProof = Boolean(r.proof_data_url || r.proof_path);
+          const hasProof = Boolean(r.proof_url || r.proof_data_url || r.proof_path);
           const isDupProof = dupInfo.flaggedProofIds.has(String(r.id));
           const isDupUtr = dupInfo.flaggedUtrIds.has(String(r.id));
           const dupRowCls = isDupProof || isDupUtr ? ' class="is-duplicate-row"' : '';
@@ -486,7 +486,14 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
         const row = rows.find((r) => String(r.id) === btn.dataset.proofId);
         if (!row) return;
         lightboxTitle.textContent = `${row.registration_id} · ${row.team_name || row.leader_name}`;
-        if (row.proof_data_url) {
+        if (row.proof_url) {
+          if (row.proof_url.toLowerCase().includes('.pdf')) {
+            lightboxBody.innerHTML = `<iframe src="${row.proof_url}" style="width:100%;height:70vh;border:0;"></iframe>`;
+          } else {
+            lightboxBody.innerHTML = `<img class="proof-lightbox-img" src="${row.proof_url}" alt="Payment Proof Screenshot" /><p class="field__hint" style="margin-top:10px;"><a href="${row.proof_url}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Open original file ↗</a></p>`;
+          }
+          lightbox.classList.remove('hidden');
+        } else if (row.proof_data_url) {
           if (row.proof_data_url.startsWith('data:application/pdf')) {
             lightboxBody.innerHTML = `<iframe src="${row.proof_data_url}" style="width:100%;height:70vh;border:0;"></iframe>`;
           } else {

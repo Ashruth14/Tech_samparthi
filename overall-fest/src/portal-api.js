@@ -1,4 +1,28 @@
-// Local API + localStorage persistence + Admin session manager (with optional Supabase auth support)
+// Hybrid API: Firebase (Firestore + Auth + Storage) when VITE_FIREBASE_* env vars are set,
+// with seamless automatic fallback to local Vite middleware + localStorage for dev previews.
+
+import {
+  collection,
+  addDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  doc,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
+import {
+  ref,
+  uploadString,
+  getDownloadURL,
+  deleteObject,
+} from 'firebase/storage';
+import { isFirebaseConfigured, db, auth, storage } from './firebase.js';
 
 const LS_KEY = 'ts2k27_registrations_v1';
 const ADMIN_TOKEN_KEY = 'ts2k27_admin_token';
@@ -28,8 +52,81 @@ export function setAdminToken(token) {
   else sessionStorage.removeItem(ADMIN_TOKEN_KEY);
 }
 
+function makeRegistrationId(payload) {
+  const prefix = payload.event_slug === 'paper-presentation' ? 'TS27-PP' : 'TS27-EV';
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  const tail = String(Date.now()).slice(-3);
+  return payload.registration_id || `${prefix}-${rand}${tail}`;
+}
+
+async function computeProofHash(str) {
+  if (!str) return '';
+  let h1 = 0xdeadbeef ^ str.length;
+  let h2 = 0x41c6ce57 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${str.length}-${(h2 >>> 0).toString(16)}${(h1 >>> 0).toString(16)}`;
+}
+
+// Wait briefly for Firebase Auth to restore persisted session on reload
+function waitForFirebaseUser() {
+  return new Promise((resolve) => {
+    if (!auth) return resolve(null);
+    if (auth.currentUser) return resolve(auth.currentUser);
+    const unsub = onAuthStateChanged(auth, (user) => {
+      unsub();
+      resolve(user);
+    });
+  });
+}
+
 export async function saveLocalRegistration(payload) {
-  // Always try local Vite middleware first (persists to disk across browsers/tabs)
+  // 1) Firebase Firestore (+ Storage for payment proof) when configured
+  if (isFirebaseConfigured && db) {
+    const regId = makeRegistrationId(payload);
+    let proof_path = '';
+    let proof_url = '';
+    let proof_data_url = payload.proof_data_url || '';
+    const proof_hash = proof_data_url ? await computeProofHash(proof_data_url) : '';
+
+    // Upload screenshot to Firebase Storage when available
+    if (proof_data_url && storage) {
+      try {
+        const ext = proof_data_url.startsWith('data:application/pdf') ? 'pdf' : 'png';
+        proof_path = `payment-proofs/${regId}.${ext}`;
+        const storageRef = ref(storage, proof_path);
+        await uploadString(storageRef, proof_data_url, 'data_url');
+        proof_url = await getDownloadURL(storageRef);
+        // Keep proof_hash for duplicate detection, drop huge base64 from Firestore doc
+        proof_data_url = '';
+      } catch (err) {
+        console.warn('Firebase Storage upload skipped; falling back to inline data URL.', err);
+        // Firestore doc limit safety (~1MB max); keep data URL only if compact
+        if (proof_data_url.length > 750000) proof_data_url = '';
+      }
+    }
+
+    const docData = {
+      ...payload,
+      registration_id: regId,
+      proof_path,
+      proof_url,
+      proof_data_url,
+      proof_hash,
+      created_at: new Date().toISOString(),
+      verified_at: null,
+    };
+
+    const refDoc = await addDoc(collection(db, 'registrations'), docData);
+    return { id: refDoc.id, ...docData, _source: 'firebase' };
+  }
+
+  // 2) Local Vite middleware fallback (dev mode)
   try {
     const res = await fetch('/api/registrations', {
       method: 'POST',
@@ -48,10 +145,9 @@ export async function saveLocalRegistration(payload) {
   }
 
   const rows = readLocalStore();
-  const prefix = payload.event_slug === 'paper-presentation' ? 'TS27-PP' : 'TS27-EV';
   const saved = {
     id: crypto.randomUUID(),
-    registration_id: payload.registration_id || `${prefix}-${String(rows.length + 1).padStart(4, '0')}`,
+    registration_id: makeRegistrationId(payload),
     created_at: new Date().toISOString(),
     verified_at: null,
     ...payload,
@@ -62,7 +158,13 @@ export async function saveLocalRegistration(payload) {
 }
 
 export async function adminSignIn(email, password, supabase = null) {
-  // 1) Try local Vite admin endpoint first
+  // 1) Firebase Authentication when configured
+  if (isFirebaseConfigured && auth) {
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    return { mode: 'firebase', email: cred.user?.email || email };
+  }
+
+  // 2) Local Vite admin endpoint fallback
   try {
     const res = await fetch('/api/admin/login', {
       method: 'POST',
@@ -82,7 +184,7 @@ export async function adminSignIn(email, password, supabase = null) {
     if (!supabase && err.message && !err.message.includes('fetch')) throw err;
   }
 
-  // 2) Try Supabase Auth (for paper-presentation or production)
+  // 3) Optional Supabase Auth fallback
   if (supabase) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
@@ -93,6 +195,9 @@ export async function adminSignIn(email, password, supabase = null) {
 }
 
 export async function adminSignOut(supabase = null) {
+  if (isFirebaseConfigured && auth) {
+    await signOut(auth);
+  }
   const token = getAdminToken();
   if (token) {
     try {
@@ -111,6 +216,10 @@ export async function adminSignOut(supabase = null) {
 }
 
 export async function hasAdminSession(supabase = null) {
+  if (isFirebaseConfigured && auth) {
+    const user = await waitForFirebaseUser();
+    if (user) return true;
+  }
   if (getAdminToken()) return true;
   if (supabase) {
     const { data } = await supabase.auth.getSession();
@@ -123,7 +232,22 @@ export async function fetchAllRegistrations(supabase = null) {
   const combined = [];
   const seenIds = new Set();
 
-  // 1) Supabase rows (if signed in)
+  // 1) Firebase Firestore rows (when configured & signed in)
+  if (isFirebaseConfigured && db && auth) {
+    const user = await waitForFirebaseUser();
+    if (user) {
+      const q = query(collection(db, 'registrations'), orderBy('created_at', 'desc'));
+      const snap = await getDocs(q);
+      snap.forEach((docSnap) => {
+        const data = docSnap.data();
+        combined.push({ id: docSnap.id, ...data, _source: 'firebase' });
+        if (data.registration_id) seenIds.add(data.registration_id);
+      });
+      return combined;
+    }
+  }
+
+  // 2) Supabase rows (if signed in)
   if (supabase) {
     const { data: sess } = await supabase.auth.getSession();
     if (sess?.session) {
@@ -140,7 +264,7 @@ export async function fetchAllRegistrations(supabase = null) {
     }
   }
 
-  // 2) Local Vite API rows
+  // 3) Local Vite API rows
   const token = getAdminToken();
   if (token) {
     try {
@@ -163,7 +287,7 @@ export async function fetchAllRegistrations(supabase = null) {
     }
   }
 
-  // 3) Browser localStorage fallback
+  // 4) Browser localStorage fallback
   for (const r of readLocalStore()) {
     if (!seenIds.has(r.registration_id)) {
       combined.push({ ...r, _source: 'local' });
@@ -176,12 +300,21 @@ export async function fetchAllRegistrations(supabase = null) {
 }
 
 export async function updateRegistrationStatus(row, newStatus, supabase = null) {
+  if (row._source === 'firebase' && db) {
+    await updateDoc(doc(db, 'registrations', String(row.id)), {
+      payment_status: newStatus,
+      payment_method: newStatus === 'Cash' ? 'Cash' : newStatus === 'UPI' ? 'UPI' : row.payment_method || newStatus,
+      verified_at: newStatus === 'UPI' ? new Date().toISOString() : null,
+    });
+    return;
+  }
+
   if (row._source === 'supabase' && supabase) {
     const { error } = await supabase
       .from('paper_registrations')
       .update({
         payment_status: newStatus,
-        verified_at: newStatus === 'Verified' ? new Date().toISOString() : null,
+        verified_at: newStatus === 'UPI' ? new Date().toISOString() : null,
       })
       .eq('id', row.id);
     if (error) throw error;
@@ -208,12 +341,24 @@ export async function updateRegistrationStatus(row, newStatus, supabase = null) 
   const idx = localRows.findIndex((r) => String(r.id) === String(row.id) || r.registration_id === row.registration_id);
   if (idx !== -1) {
     localRows[idx].payment_status = newStatus;
-    localRows[idx].verified_at = newStatus === 'Verified' ? new Date().toISOString() : null;
+    localRows[idx].verified_at = newStatus === 'UPI' ? new Date().toISOString() : null;
     writeLocalStore(localRows);
   }
 }
 
 export async function removeRegistration(row, supabase = null) {
+  if (row._source === 'firebase' && db) {
+    await deleteDoc(doc(db, 'registrations', String(row.id)));
+    if (row.proof_path && storage) {
+      try {
+        await deleteObject(ref(storage, row.proof_path));
+      } catch {
+        // ignore missing storage object
+      }
+    }
+    return;
+  }
+
   if (row._source === 'supabase' && supabase) {
     const { error } = await supabase.from('paper_registrations').delete().eq('id', row.id);
     if (error) throw error;
