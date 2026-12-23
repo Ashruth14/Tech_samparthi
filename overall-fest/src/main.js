@@ -4,6 +4,7 @@ import './styles/luxury-polish.css';
 import './styles/mobile-experience.css';
 import './styles/neo-brutalism.css';
 import './styles/micro-interactions.css';
+import './styles/visual-craft.css';
 import {
   EVENTS,
   EVENT_KEYS,
@@ -25,7 +26,10 @@ import {
   initSearchExpand,
   initVelocityTilt,
   setButtonProgressState,
+  initScrollStarburst,
+  animateCardStagger,
 } from './micro-interactions.js';
+import { getEventIcon } from './event-icons.js';
 
 const THEME_KEY = 'ts2k27_theme';
 function getCurrentTheme() {
@@ -156,7 +160,10 @@ function renderEventCards(category, query = '') {
         <a class="event-card${variantClass}" data-nb-color="${nbColor}" data-track="${ev.category}" href="#${slug}" data-cursor="OPEN">
           <span class="event-card__ghost-num" aria-hidden="true">${ev.num}</span>
           <div class="event-card__top">
-            <span class="event-card__num">ARENA ${ev.num}</span>
+            <div class="event-card__icon-row">
+              <span class="event-card__icon">${getEventIcon(slug)}</span>
+              <span class="event-card__num">ARENA ${ev.num}</span>
+            </div>
             <span class="event-card__track">${trackLabel}</span>
           </div>
           <div class="event-card__body">
@@ -170,7 +177,10 @@ function renderEventCards(category, query = '') {
           </div>
           <div class="event-card__foot">
             <span class="event-card__fee">${ev.feeShort} <small>${ev.feeSub}</small></span>
-            <span class="event-card__arrow" aria-hidden="true">↗</span>
+            <div class="event-card__actions">
+              <button type="button" class="event-card__quick-btn" data-quick-view="${slug}">Quick</button>
+              <span class="event-card__arrow" aria-hidden="true">↗</span>
+            </div>
           </div>
         </a>
       `;
@@ -191,6 +201,7 @@ function renderHome() {
     <nav class="navbar" aria-label="Fest Navigation">
       <div class="container navbar__inner">
         <a class="brand-mark" href="#">
+          <span class="scroll-starburst" data-scroll-star aria-hidden="true">✦</span>
           <span>TECH SAMPRATHI</span>
           <span class="brand-mark__pill">2K27 // FEST</span>
         </a>
@@ -249,8 +260,8 @@ function renderHome() {
             </div>
           </div>
 
-          <div class="hero-split">
-            <div data-parallax="-0.08" data-parallax-scope="hero">
+          <div class="hero-poster-grid">
+            <div data-parallax="-0.06" data-parallax-scope="hero">
               <div class="hero-chapter-stamp hero-anim">PROLOGUE // 29–30 JAN 2027</div>
               <h1 class="hero-title hero-anim">
                 TECH <span class="hero-title__serif">Samprathi</span><br />
@@ -274,30 +285,47 @@ function renderHome() {
                 <span>Scroll to explore</span>
               </div>
             </div>
+
+            <div class="hero-stickers hero-anim" aria-label="Symposium highlights">
+              <span class="scroll-starburst hero-starburst" data-scroll-star aria-hidden="true">✦</span>
+              <div class="hero-sticker hero-sticker--yellow">
+                <span>Event Dates</span>
+                <strong>29–30 JAN 2027</strong>
+              </div>
+              <div class="hero-sticker hero-sticker--cyan">
+                <span>Flagship Tracks</span>
+                <strong>08 ARENAS</strong>
+              </div>
+              <div class="hero-sticker hero-sticker--coral">
+                <span>Host Campus</span>
+                <strong>NNRG · HYD</strong>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="story-ribbon">
-          <div class="story-ribbon__track" data-scroll-track="-1" data-scroll-amp="90" style="justify-content: center;">
-            <span>ACT 01 PAPER PRESENTATION</span>
-            <span>◆</span>
-            <span>ACT 02 PRO CHAMPS</span>
-            <span>◆</span>
-            <span>ACT 03 APP EXPO</span>
-            <span>◆</span>
-            <span>ACT 04 MIND FREAK</span>
-            <span>◆</span>
-            <span>ACT 05 ESPORTS</span>
-            <span>◆</span>
-            <span>ACT 06 TECHNOVA</span>
-            <span>◆</span>
-            <span>ACT 07 TECH TRIO</span>
-            <span>◆</span>
-            <span>ACT 08 CLUETRON</span>
-            <span>◆</span>
-            <span>ACT 01 PAPER PRESENTATION</span>
-            <span>◆</span>
-            <span>ACT 02 PRO CHAMPS</span>
+        <div class="story-ribbon" aria-label="All 8 arenas marquee">
+          <div class="story-ribbon__marquee">
+            <div class="story-ribbon__group">
+              <span>01 PAPER PRESENTATION</span><span>✦</span>
+              <span>02 PRO CHAMPS</span><span>✦</span>
+              <span>03 APP EXPO</span><span>✦</span>
+              <span>04 MIND FREAK</span><span>✦</span>
+              <span>05 ESPORTS</span><span>✦</span>
+              <span>06 TECHNOVA</span><span>✦</span>
+              <span>07 TECH TRIO</span><span>✦</span>
+              <span>08 CLUETRON</span><span>✦</span>
+            </div>
+            <div class="story-ribbon__group" aria-hidden="true">
+              <span>01 PAPER PRESENTATION</span><span>✦</span>
+              <span>02 PRO CHAMPS</span><span>✦</span>
+              <span>03 APP EXPO</span><span>✦</span>
+              <span>04 MIND FREAK</span><span>✦</span>
+              <span>05 ESPORTS</span><span>✦</span>
+              <span>06 TECHNOVA</span><span>✦</span>
+              <span>07 TECH TRIO</span><span>✦</span>
+              <span>08 CLUETRON</span><span>✦</span>
+            </div>
           </div>
         </div>
       </section>
@@ -1162,8 +1190,23 @@ function bindCommonUI(slug) {
         activeCategory = pill.dataset.filter || 'all';
         document.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
         const grid = document.getElementById('eventsGrid');
-        if (grid) grid.innerHTML = renderEventCards(activeCategory, activeSearchQuery);
+        if (grid) {
+          grid.innerHTML = renderEventCards(activeCategory, activeSearchQuery);
+          animateCardStagger(grid);
+        }
       });
+    });
+
+    // Quick-Preview Modal handler (delegated on eventsGrid)
+    document.getElementById('eventsGrid')?.addEventListener('click', (e) => {
+      const qBtn = e.target.closest('[data-quick-view]');
+      if (!qBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const evSlug = qBtn.dataset.quickView;
+      const ev = EVENTS[evSlug];
+      if (!ev) return;
+      openQuickViewModal(evSlug, ev);
     });
   } else {
     const ev = EVENTS[slug];
@@ -1348,6 +1391,71 @@ function legacyCopy(text, cb) {
   cb();
 }
 
+function openQuickViewModal(slug, ev) {
+  document.getElementById('nbQuickModal')?.remove();
+  const coords = (EVENT_STUDENT_COORDINATORS[slug] || []).slice(0, 2);
+  const trackLabel = ev.category === 'non-technical' ? 'Non-Technical' : 'Technical';
+  const backdrop = document.createElement('div');
+  backdrop.id = 'nbQuickModal';
+  backdrop.className = 'nb-modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="nb-modal" role="dialog" aria-modal="true" aria-label="${esc(ev.name)} Quick Preview">
+      <div class="nb-modal__head" data-track="${ev.category}">
+        <div>
+          <span class="event-card__track">${trackLabel} · ARENA ${ev.num}</span>
+          <h3 style="margin:6px 0 0;font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:-0.03em;">${esc(ev.name)}</h3>
+        </div>
+        <button type="button" class="nb-modal__close" id="nbModalClose" aria-label="Close preview">✕</button>
+      </div>
+      <div class="nb-modal__body">
+        <p style="margin:0;font-size:15px;line-height:1.6;">${esc(ev.heroIntro || ev.tagline)}</p>
+        <div class="nb-modal__meta">
+          <div class="nb-modal__stat"><small>Entry Fee</small><strong>${esc(ev.feeShort)} ${esc(ev.feeSub)}</strong></div>
+          <div class="nb-modal__stat"><small>Format</small><strong>${esc(ev.badge)}</strong></div>
+          <div class="nb-modal__stat"><small>Structure</small><strong>${esc(ev.roundsSummary)}</strong></div>
+        </div>
+        ${
+          coords.length
+            ? `<div class="nb-modal__coords">
+                <div style="font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;">Student Coordinators</div>
+                ${coords
+                  .map(
+                    ([n, p, year]) => `
+                    <div class="coord-row" style="padding:8px 0;">
+                      <div><strong>${esc(n)}</strong> <small style="opacity:.7">(${esc(year)})</small></div>
+                      <a class="coord-row__phone" href="tel:${esc(p)}">${esc(p)}</a>
+                    </div>`
+                  )
+                  .join('')}
+              </div>`
+            : ''
+        }
+      </div>
+      <div class="nb-modal__foot">
+        <a class="btn btn--outline" href="#${slug}" id="nbModalFullLink">Full Details &amp; Rules ↗</a>
+        <a class="btn btn--primary" href="#${slug}" id="nbModalRegLink">Register Now ↗</a>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+  const close = () => {
+    backdrop.classList.remove('is-open');
+    window.removeEventListener('keydown', onKey);
+    window.setTimeout(() => backdrop.remove(), 250);
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+  };
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+  backdrop.querySelector('#nbModalClose')?.addEventListener('click', close);
+  backdrop.querySelector('#nbModalFullLink')?.addEventListener('click', close);
+  backdrop.querySelector('#nbModalRegLink')?.addEventListener('click', close);
+  window.addEventListener('keydown', onKey);
+  window.requestAnimationFrame(() => backdrop.classList.add('is-open'));
+}
+
 function route(isInitial = false) {
   cleanupScroll();
   cleanupNav();
@@ -1404,15 +1512,20 @@ function route(isInitial = false) {
       onSearch: (q) => {
         activeSearchQuery = q;
         const grid = document.getElementById('eventsGrid');
-        if (grid) grid.innerHTML = renderEventCards(activeCategory, activeSearchQuery);
+        if (grid) {
+          grid.innerHTML = renderEventCards(activeCategory, activeSearchQuery);
+          animateCardStagger(grid);
+        }
       },
     });
     const cVel = initVelocityTilt();
+    const cStar = initScrollStarburst();
     cleanupMicro = () => {
       cSquash();
       cGlider();
       cSearch();
       cVel();
+      cStar();
     };
     cleanupNav = initActiveNav(['overview', 'events', 'matrix', 'contact']);
   }

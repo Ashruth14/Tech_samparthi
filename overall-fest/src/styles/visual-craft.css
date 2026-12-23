@@ -1,0 +1,393 @@
+/* ==========================================================================
+   TECH SAMPRATHI 2K27 — 6 VISUAL & CRAFT UPGRADES
+   1. Bold Geometric Sticker Badges in Hero
+   2. Seamless Infinite Auto-Scrolling Marquee Ribbon (pauses on hover)
+   3. Custom Monoline SVG Event Emblem Badge on Every Card
+   4. Interactive Quick-Preview Modal (Neo-Brutalist)
+   5. Scroll-Linked Rotating Starburst
+   6. Staggered Snap-In Animation on Filter / Search
+   ========================================================================== */
+
+/* 1. Hero Layout with Asymmetric Geometric Sticker Cluster */
+.hero-poster-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(240px, 0.7fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(18px, 3vw, 44px) 0 clamp(32px, 5vw, 56px);
+}
+
+.hero-stickers {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  min-height: 290px;
+}
+
+.hero-sticker {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 16px 22px;
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-lg);
+  color: #0d0d0d;
+  font-family: var(--font-display);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  user-select: none;
+}
+
+.hero-sticker strong {
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.hero-sticker span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero-sticker--yellow {
+  background: var(--nb-yellow);
+  border-color: #0d0d0d;
+  transform: rotate(-4deg) translateX(-18px);
+}
+
+.hero-sticker--cyan {
+  background: var(--nb-cyan);
+  border-color: #0d0d0d;
+  transform: rotate(3.5deg) translateX(0);
+}
+
+.hero-sticker--coral {
+  background: #ff9f89;
+  border-color: #0d0d0d;
+  transform: rotate(-2.5deg) translateX(-28px);
+}
+
+.hero-sticker:hover {
+  transform: rotate(0deg) translate(2px, 2px);
+  box-shadow: 3px 3px 0 #0d0d0d;
+}
+
+[data-theme="dark"] .hero-sticker {
+  border-color: #0d0d0d !important;
+  color: #0d0d0d !important;
+  box-shadow: 6px 6px 0 #f4f1ea !important;
+}
+
+/* 2. Seamless Infinite Auto-Scrolling Marquee Ribbon */
+.story-ribbon {
+  overflow: hidden;
+  padding: 14px 0 !important;
+}
+
+.story-ribbon__marquee {
+  display: flex;
+  width: max-content;
+  gap: 28px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  animation: nbMarqueeLoop 26s linear infinite;
+  will-change: transform;
+}
+
+.story-ribbon:hover .story-ribbon__marquee {
+  animation-play-state: paused;
+}
+
+.story-ribbon__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  white-space: nowrap;
+}
+
+@keyframes nbMarqueeLoop {
+  from { transform: translateX(0%); }
+  to   { transform: translateX(-50%); }
+}
+
+/* 3. Custom Event Emblem Box inside Card Header */
+.event-card__icon-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.event-card__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--nb-radius);
+  border: 2px solid #0d0d0d;
+  background: #ffffff;
+  color: #0d0d0d;
+  box-shadow: 2px 2px 0 #0d0d0d;
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
+}
+
+.event-card:hover .event-card__icon {
+  transform: rotate(-6deg) scale(1.06);
+  background: #0d0d0d;
+  color: #ffe600;
+}
+
+.event-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.event-card__quick-btn {
+  padding: 6px 10px;
+  border-radius: var(--nb-radius);
+  border: 2px solid #0d0d0d;
+  background: #ffffff;
+  color: #0d0d0d;
+  box-shadow: 2px 2px 0 #0d0d0d;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.event-card__quick-btn:hover {
+  background: #0d0d0d;
+  color: #ffe600;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #0d0d0d;
+}
+
+/* 4. Interactive Quick-Preview Modal */
+.nb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(13, 13, 13, 0.65);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.nb-modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.nb-modal {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--nb-paper);
+  color: var(--nb-ink);
+  border: 3px solid #0d0d0d;
+  border-radius: var(--nb-radius);
+  box-shadow: 10px 10px 0 #ffe600;
+  transform: translateY(18px) scale(0.96);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-modal-backdrop.is-open .nb-modal {
+  transform: translateY(0) scale(1);
+}
+
+[data-theme="dark"] .nb-modal {
+  background: #181c26;
+  color: #f4f1ea;
+  border-color: #f4f1ea;
+  box-shadow: 10px 10px 0 #38e4d3;
+}
+
+.nb-modal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  background: var(--nb-yellow);
+  color: #0d0d0d;
+  border-bottom: 3px solid #0d0d0d;
+}
+
+.nb-modal__head[data-track="non-technical"] {
+  background: #ff9f89;
+}
+
+.nb-modal__close {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--nb-radius);
+  border: 2px solid #0d0d0d;
+  background: #ffffff;
+  color: #0d0d0d;
+  box-shadow: 2px 2px 0 #0d0d0d;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nb-modal__close:hover {
+  background: #0d0d0d;
+  color: #ffe600;
+}
+
+.nb-modal__body {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nb-modal__meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nb-modal__stat {
+  padding: 12px;
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-radius);
+  background: var(--nb-white);
+}
+
+.nb-modal__stat small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--nb-muted);
+}
+
+.nb-modal__stat strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nb-modal__coords {
+  border-top: 2px dashed rgba(13, 13, 13, 0.25);
+  padding-top: 14px;
+}
+
+[data-theme="dark"] .nb-modal__coords {
+  border-top-color: rgba(244, 241, 234, 0.22);
+}
+
+.nb-modal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 22px 22px;
+}
+
+.nb-modal__foot .btn {
+  flex: 1;
+  min-width: 150px;
+  justify-content: center;
+}
+
+/* 5. Scroll-Linked Rotating Starburst */
+.scroll-starburst {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+  line-height: 1;
+  color: #0d0d0d;
+  background: var(--nb-yellow);
+  border: 2px solid #0d0d0d;
+  border-radius: 50%;
+  box-shadow: 2px 2px 0 #0d0d0d;
+  will-change: transform;
+  flex-shrink: 0;
+}
+
+.hero-starburst {
+  position: absolute;
+  top: -18px;
+  right: 12px;
+  width: 58px;
+  height: 58px;
+  font-size: 32px;
+  background: var(--nb-violet);
+  border: 3px solid #0d0d0d;
+  box-shadow: 4px 4px 0 #0d0d0d;
+}
+
+/* 6. Staggered Snap-In Animation on Filter / Search */
+@keyframes nbCardPop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.event-card.is-stagger-in {
+  animation: nbCardPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 900px) {
+  .hero-poster-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .hero-stickers {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 0;
+    gap: 10px;
+  }
+  .hero-sticker {
+    padding: 10px 14px;
+    transform: none !important;
+  }
+  .hero-sticker strong {
+    font-size: 16px;
+  }
+  .hero-starburst {
+    display: none;
+  }
+  .nb-modal__meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-ribbon__marquee,
+  .event-card.is-stagger-in {
+    animation: none !important;
+  }
+}

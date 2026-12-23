@@ -249,3 +249,42 @@ export function attachHoldToConfirm(btn, { duration = 900, onConfirm } = {}) {
   btn.addEventListener('pointerleave', cancel);
   btn.addEventListener('pointercancel', cancel);
 }
+
+// Scroll-linked rotating starburst emblem(s)
+export function initScrollStarburst() {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stars = Array.from(document.querySelectorAll('[data-scroll-star]'));
+  if (!stars.length || reducedMotion) return () => {};
+
+  let rafPending = false;
+  const update = () => {
+    rafPending = false;
+    const deg = window.scrollY * 0.18;
+    stars.forEach((el, idx) => {
+      const dir = idx % 2 === 0 ? 1 : -1;
+      el.style.transform = `rotate(${(deg * dir).toFixed(1)}deg)`;
+    });
+  };
+  const onScroll = () => {
+    if (!rafPending) {
+      rafPending = true;
+      window.requestAnimationFrame(update);
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  update();
+  return () => window.removeEventListener('scroll', onScroll);
+}
+
+// Staggered snap-in animation when ACT 2 filters or searches update
+export function animateCardStagger(gridEl) {
+  if (!gridEl) return;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) return;
+  gridEl.querySelectorAll('.event-card').forEach((card, i) => {
+    card.classList.remove('is-stagger-in');
+    card.style.animationDelay = `${Math.min(i * 45, 320)}ms`;
+    void card.offsetWidth;
+    card.classList.add('is-stagger-in');
+  });
+}
