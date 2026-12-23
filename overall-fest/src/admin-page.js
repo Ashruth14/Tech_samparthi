@@ -231,10 +231,15 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
     root.innerHTML = '<div class="card"><p>Loading participant &amp; payment records…</p></div>';
     const rows = await fetchAllRegistrations(supabase);
 
+    const normalizeStatus = (s) => {
+      if (s === 'Not Paid Yet' || s === 'Cash') return 'Cash';
+      if (s === 'Pending Verification' || s === 'Verified' || s === 'UPI') return 'UPI';
+      return s || 'Cash';
+    };
+
     const totalCount = rows.length;
-    const paidDoneCount = rows.filter((r) => r.payment_status === 'Verified').length;
-    const pendingCheckCount = rows.filter((r) => r.payment_status === 'Pending Verification').length;
-    const notPaidCount = rows.filter((r) => r.payment_status === 'Not Paid Yet').length;
+    const upiCount = rows.filter((r) => normalizeStatus(r.payment_status) === 'UPI').length;
+    const cashCount = rows.filter((r) => normalizeStatus(r.payment_status) === 'Cash').length;
 
     const eventNames = [...new Set(rows.map((r) => r.event_name || 'Paper Presentation'))];
     const dupInfo = detectDuplicates(rows);
@@ -275,19 +280,19 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
           <p class="field__hint" style="margin:0;">All registered teams &amp; solo entrants</p>
         </div>
         <div class="card">
-          <div class="card__tag">Payments Done</div>
-          <div class="card__big" style="color: #0d4b2d;">${paidDoneCount}</div>
-          <p class="field__hint" style="margin:0;">Verified paid registrations</p>
+          <div class="card__tag">UPI Payments</div>
+          <div class="card__big" style="color: #0d4b2d;">${upiCount}</div>
+          <p class="field__hint" style="margin:0;">Registered with UPI screenshot</p>
         </div>
         <div class="card">
-          <div class="card__tag">Pending Check</div>
-          <div class="card__big" style="color: #9a6700;">${pendingCheckCount}</div>
-          <p class="field__hint" style="margin:0;">Screenshot uploaded, awaiting verify</p>
+          <div class="card__tag">Cash</div>
+          <div class="card__big" style="color: #9a6700;">${cashCount}</div>
+          <p class="field__hint" style="margin:0;">Cash payment at registration desk</p>
         </div>
         <div class="card">
-          <div class="card__tag">Not Paid Yet</div>
-          <div class="card__big" style="color: #b51f2a;">${notPaidCount}</div>
-          <p class="field__hint" style="margin:0;">Registered teams without payment</p>
+          <div class="card__tag">Duplicates</div>
+          <div class="card__big" style="color: ${dupInfo.allFlaggedIds.size ? '#b51f2a' : '#0d4b2d'};">${dupInfo.allFlaggedIds.size}</div>
+          <p class="field__hint" style="margin:0;">Flagged screenshot or UTR matches</p>
         </div>
       </div>
 
@@ -303,10 +308,9 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
             : ''
         }
         <select id="adminStatusFilter">
-          <option value="">All Payment Statuses</option>
-          <option value="Verified">Payments Done (Verified)</option>
-          <option value="Pending Verification">Pending Verification (Screenshot Attached)</option>
-          <option value="Not Paid Yet">Not Paid Yet</option>
+          <option value="">All Payment Methods</option>
+          <option value="UPI">UPI</option>
+          <option value="Cash">Cash</option>
           <option value="Rejected">Rejected</option>
         </select>
       </div>
@@ -342,7 +346,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
         const evName = r.event_name || 'Paper Presentation';
         if (onlyDuplicates && !dupInfo.allFlaggedIds.has(String(r.id))) return false;
         if (evFilter && evName !== evFilter) return false;
-        if (stFilter && r.payment_status !== stFilter) return false;
+        if (stFilter && normalizeStatus(r.payment_status) !== stFilter) return false;
         if (q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
         return true;
       });
@@ -361,14 +365,13 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
 
       tbody.innerHTML = filtered
         .map((r) => {
+          const displayStatus = normalizeStatus(r.payment_status);
           const pillCls =
-            r.payment_status === 'Verified'
+            displayStatus === 'UPI'
               ? 'status-pill status-pill--verified'
-              : r.payment_status === 'Rejected'
+              : displayStatus === 'Rejected'
                 ? 'status-pill status-pill--rejected'
-                : r.payment_status === 'Not Paid Yet'
-                  ? 'status-pill status-pill--unpaid'
-                  : 'status-pill';
+                : 'status-pill status-pill--unpaid';
           const hasProof = Boolean(r.proof_data_url || r.proof_path);
           const isDupProof = dupInfo.flaggedProofIds.has(String(r.id));
           const isDupUtr = dupInfo.flaggedUtrIds.has(String(r.id));
@@ -390,11 +393,11 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
                     : `<span style="color: var(--ink-muted); font-size: 12px;">No proof</span>`
                 }
               </td>
-              <td><span class="${pillCls}">${esc(r.payment_status)}</span></td>
+              <td><span class="${pillCls}">${esc(displayStatus)}</span></td>
               <td>
                 <button type="button" class="btn btn--outline btn--sm" data-details-id="${esc(r.id)}">Details</button>
-                <button type="button" class="btn btn--primary btn--sm" data-status="Verified" data-row-id="${esc(r.id)}">Mark Paid</button>
-                <button type="button" class="btn btn--outline btn--sm" data-status="Not Paid Yet" data-row-id="${esc(r.id)}">Unpaid</button>
+                <button type="button" class="btn btn--primary btn--sm" data-status="UPI" data-row-id="${esc(r.id)}">Mark UPI</button>
+                <button type="button" class="btn btn--outline btn--sm" data-status="Cash" data-row-id="${esc(r.id)}">Cash</button>
                 <button type="button" class="btn btn--outline btn--sm" data-delete-id="${esc(r.id)}">Delete</button>
               </td>
             </tr>

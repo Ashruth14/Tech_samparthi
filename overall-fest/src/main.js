@@ -911,8 +911,8 @@ function renderEventDetail(slug) {
                 <li><span>Paste (Ctrl+V) or upload your payment screenshot directly in the form below—no login required.</span></li>
               </ol>
               <div class="notice">
-                Payment status stays <strong>Pending Verification</strong> until checked by an organizer, or
-                <strong>Not Paid Yet</strong> if you register first to pay later.
+                Choose your payment method below: <strong>UPI</strong> (attach UTR &amp; payment screenshot) or
+                <strong>Cash</strong> (pay at the registration desk on <strong>29 &amp; 30 Jan 2027</strong>).
               </div>
             </div>
           </div>
@@ -1010,15 +1010,15 @@ function renderEventDetail(slug) {
                 <label class="pay-mode-card is-selected" id="modePaidLabel">
                   <input type="radio" name="pay_mode" value="paid" checked />
                   <div>
-                    <strong>Paid Now · Paste / Upload Screenshot</strong>
-                    <span class="field__hint" style="display:block">I have paid the fee and have my UTR + screenshot ready.</span>
+                    <strong>Register with UPI</strong>
+                    <span class="field__hint" style="display:block">Paste or upload your payment screenshot &amp; UTR.</span>
                   </div>
                 </label>
                 <label class="pay-mode-card" id="modeUnpaidLabel">
-                  <input type="radio" name="pay_mode" value="later" />
+                  <input type="radio" name="pay_mode" value="cash" />
                   <div>
-                    <strong>Register Now · Pay Later (Not Paid Yet)</strong>
-                    <span class="field__hint" style="display:block">Save entry now and complete UPI payment later.</span>
+                    <strong>Register with Cash (On Desk)</strong>
+                    <span class="field__hint" style="display:block">Pay ${ev.feeShort} cash at the desk on 29 &amp; 30 Jan 2027.</span>
                   </div>
                 </label>
               </div>
@@ -1337,7 +1337,8 @@ function bindCommonUI(slug) {
         member4_mobile: String(fd.get('member4_mobile') || '').trim(),
         utr: isPaidMode ? String(fd.get('utr') || '').trim() : '',
         proof_data_url: isPaidMode ? pasteCtrl.getDataUrl() : '',
-        payment_status: isPaidMode ? 'Pending Verification' : 'Not Paid Yet',
+        payment_method: isPaidMode ? 'UPI' : 'Cash',
+        payment_status: isPaidMode ? 'UPI' : 'Cash',
       };
 
       setButtonProgressState(submitBtn, 'loading', 'Submitting…');
@@ -1358,14 +1359,17 @@ function bindCommonUI(slug) {
         form.classList.add('hidden');
         successCard.classList.remove('hidden');
         successCard.innerHTML = `
-          <div class="card__tag">${isPaidMode ? 'Screenshot & Entry Saved' : 'Registered · Payment Pending'}</div>
+          <div class="card__tag">${isPaidMode ? 'UPI Registration Saved' : 'Cash Registration Saved'}</div>
           <h3 class="section-title" style="font-size: 30px;">${ev.name} Registration Recorded!</h3>
           <div class="card__big">${esc(saved.registration_id)}</div>
           <p><strong>Name / Team:</strong> ${esc(record.team_name || record.leader_name)}</p>
-          <p><strong>Payment Status:</strong> ${esc(saved.payment_status)}</p>
+          <p><strong>Payment Mode:</strong> ${esc(saved.payment_status)}</p>
           <div class="notice">
-            Your registration${isPaidMode ? ' and payment screenshot have' : ' has'} been recorded for the event
-            administrators. Save your Registration ID.
+            ${
+              isPaidMode
+                ? 'Your registration and UPI payment screenshot have been recorded. Save your Registration ID.'
+                : `Your registration is confirmed for <strong>Cash</strong> payment. Please pay ${ev.feeShort} at the registration desk on <strong>29 &amp; 30 Jan 2027</strong> and show your Registration ID.`
+            }
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;">
             <a class="btn btn--primary" href="${mailtoUrl}">Also Send via Email App ↗</a>
