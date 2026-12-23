@@ -288,3 +288,113 @@ export function animateCardStagger(gridEl) {
     card.classList.add('is-stagger-in');
   });
 }
+
+// Neo-Brutalist Toast Helper
+export function showNbToast(message = 'Copied ✓') {
+  let toast = document.getElementById('nbToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'nbToast';
+    toast.className = 'nb-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('is-visible');
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = window.setTimeout(() => {
+    toast.classList.remove('is-visible');
+  }, 1900);
+}
+
+// One-click Copy Phone Number micro-toast on student coordinator badges
+export function initCopyPhoneToast() {
+  const onClick = (e) => {
+    const copyBtn = e.target.closest('[data-copy-phone]');
+    if (!copyBtn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const phone = copyBtn.getAttribute('data-copy-phone') || '';
+    const finish = () => {
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'Copied ✓';
+      copyBtn.classList.add('is-copied');
+      showNbToast(`Copied ${phone} ✓`);
+      window.setTimeout(() => {
+        copyBtn.textContent = orig;
+        copyBtn.classList.remove('is-copied');
+      }, 1500);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(phone).then(finish).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = phone;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove();
+        finish();
+      });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = phone;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      ta.remove();
+      finish();
+    }
+  };
+  document.addEventListener('click', onClick);
+  return () => document.removeEventListener('click', onClick);
+}
+
+// Opens a clean, printable Neo-Brutalist Event Rulebook window (Save as PDF)
+export function openPrintableRulebook(events, eventKeys, coordinators, mail) {
+  const win = window.open('', '_blank', 'width=900,height=720');
+  if (!win) {
+    showNbToast('Allow pop-ups to download PDF rulebook');
+    return;
+  }
+  const sectionsHtml = eventKeys
+    .map((slug) => {
+      const ev = events[slug];
+      const coords = coordinators[slug] || [];
+      const rules = (ev.sections || [])
+        .flatMap((s) => [
+          ...(s.cards || []).flatMap((c) => c.list || []),
+          ...(s.rounds || []).flatMap((r) => [`[${r.tag}] ${r.title}`, ...(r.list || [])]),
+        ])
+        .slice(0, 12);
+      return `
+        <section style="page-break-inside:avoid;border:2px solid #0d0d0d;padding:16px 20px;margin-bottom:18px;border-radius:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #0d0d0d;padding-bottom:8px;margin-bottom:10px;">
+            <h2 style="margin:0;font-size:20px;">${ev.num}. ${ev.name}</h2>
+            <span style="font-size:12px;font-weight:700;text-transform:uppercase;">${ev.category} · ${ev.feeShort} ${ev.feeSub}</span>
+          </div>
+          <p style="margin:0 0 8px;font-size:13px;"><strong>Format:</strong> ${ev.badge} &nbsp;|&nbsp; <strong>Date:</strong> ${ev.dateSummary} &nbsp;|&nbsp; <strong>Venue:</strong> ${ev.venue}</p>
+          <p style="margin:0 0 10px;font-size:13px;">${ev.tagline}</p>
+          ${rules.length ? `<ul style="margin:0 0 10px;padding-left:18px;font-size:12px;line-height:1.5;">${rules.map((r) => `<li>${r}</li>`).join('')}</ul>` : ''}
+          <div style="font-size:12px;border-top:1px dashed #666;padding-top:8px;">
+            <strong>Student Coordinators:</strong> ${coords.map(([n, p, y]) => `${n} (${y}) — ${p}`).join(' · ')}
+          </div>
+        </section>
+      `;
+    })
+    .join('');
+
+  win.document.write(`<!doctype html><html><head><title>TECH SAMPRATHI 2K27 — Rulebook</title>
+    <style>body{font-family:system-ui,-apple-system,sans-serif;color:#0d0d0d;margin:28px;max-width:860px}
+    @media print{.no-print{display:none!important}body{margin:12px}}</style></head><body>
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0d0d0d;padding-bottom:14px;margin-bottom:20px;">
+      <div>
+        <h1 style="margin:0;font-size:26px;">TECH SAMPRATHI 2K27 — Event Rulebook</h1>
+        <p style="margin:4px 0 0;font-size:13px;">Department of CSE, NNRG School of Engineering · 29 &amp; 30 January 2027 · ${mail}</p>
+      </div>
+      <button class="no-print" onclick="window.print()" style="padding:10px 18px;font-weight:700;border:2px solid #0d0d0d;background:#ffe600;cursor:pointer;">Print / Save PDF</button>
+    </div>
+    ${sectionsHtml}
+  </body></html>`);
+  win.document.close();
+}

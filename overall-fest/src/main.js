@@ -28,6 +28,8 @@ import {
   setButtonProgressState,
   initScrollStarburst,
   animateCardStagger,
+  initCopyPhoneToast,
+  openPrintableRulebook,
 } from './micro-interactions.js';
 import { getEventIcon } from './event-icons.js';
 
@@ -532,7 +534,10 @@ function renderHome() {
                             <strong class="coord-row__name">${n}</strong>
                             <span class="coord-row__role">${year}</span>
                           </div>
-                          <a class="coord-row__phone" href="tel:${p}">${p}</a>
+                          <div class="coord-row__contact">
+                            <a class="coord-row__phone" href="tel:${p}">${p}</a>
+                            <button type="button" class="coord-row__copy" data-copy-phone="${p}" aria-label="Copy ${n}'s phone number">Copy</button>
+                          </div>
                         </div>`
                       )
                       .join('')}
@@ -542,13 +547,16 @@ function renderHome() {
             }).join('')}
           </div>
 
-          <div class="card nb-callout" data-reveal style="margin-top: 24px;">
-            <div class="card__tag">Direct Email</div>
-            <h3 class="card__title">Official submissions &amp; registration mail</h3>
-            <p class="metric-cell__desc">
-              Email: <a href="mailto:${MAIL}" style="font-weight: 700; text-decoration: underline;">${MAIL}</a>
-              &nbsp;·&nbsp; UPI Destination: <strong>${PAYEE_NAME}</strong> (<code>${UPI_ID}</code>)
-            </p>
+          <div class="card nb-callout" data-reveal style="margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
+            <div>
+              <div class="card__tag">Direct Email &amp; Rulebook</div>
+              <h3 class="card__title">Official submissions &amp; registration mail</h3>
+              <p class="metric-cell__desc" style="margin-bottom: 0;">
+                Email: <a href="mailto:${MAIL}" style="font-weight: 700; text-decoration: underline;">${MAIL}</a>
+                &nbsp;·&nbsp; UPI Destination: <strong>${PAYEE_NAME}</strong> (<code>${UPI_ID}</code>)
+              </p>
+            </div>
+            <button type="button" class="btn btn--primary" id="downloadRulebookBtn">Download Rulebook PDF ↗</button>
           </div>
         </div>
       </section>
@@ -1171,6 +1179,11 @@ function bindCommonUI(slug) {
     });
   });
 
+  document.getElementById('downloadRulebookBtn')?.addEventListener('click', () => {
+    playChime('click');
+    openPrintableRulebook(EVENTS, EVENT_KEYS, EVENT_STUDENT_COORDINATORS, MAIL);
+  });
+
   document.getElementById('replayIntroBtn')?.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     mountLoadingGate();
@@ -1491,7 +1504,12 @@ function route(isInitial = false) {
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     cleanupMobileTab = mountMobileTabBar({ mode: 'event', onNavigate: smoothScrollTo });
-    cleanupMicro = initToggleSquash();
+    const cEvSquash = initToggleSquash();
+    const cEvCopy = initCopyPhoneToast();
+    cleanupMicro = () => {
+      cEvSquash();
+      cEvCopy();
+    };
     const ids = ['about', ...EVENTS[hash].sections.map((s) => s.id), 'payment', 'register'];
     cleanupNav = initActiveNav(ids);
   } else {
@@ -1520,12 +1538,14 @@ function route(isInitial = false) {
     });
     const cVel = initVelocityTilt();
     const cStar = initScrollStarburst();
+    const cCopy = initCopyPhoneToast();
     cleanupMicro = () => {
       cSquash();
       cGlider();
       cSearch();
       cVel();
       cStar();
+      cCopy();
     };
     cleanupNav = initActiveNav(['overview', 'events', 'matrix', 'contact']);
   }
