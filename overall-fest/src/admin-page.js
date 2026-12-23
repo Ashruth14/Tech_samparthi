@@ -59,6 +59,118 @@ export function renderAdminShell({ mastheadHTML, footerHTML, subtitle }) {
   `;
 }
 
+// Fast deterministic fingerprint for duplicate payment screenshot detection
+function fingerprintDataUrl(str) {
+  if (!str) return '';
+  let h1 = 0xdeadbeef ^ str.length;
+  let h2 = 0x41c6ce57 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${str.length}-${(h2 >>> 0).toString(16)}${(h1 >>> 0).toString(16)}`;
+}
+
+function detectDuplicates(rows) {
+  const proofMap = new Map();
+  const utrMap = new Map();
+
+  for (const r of rows) {
+    if (r.proof_data_url) {
+      const key = fingerprintDataUrl(r.proof_data_url);
+      if (!proofMap.has(key)) proofMap.set(key, []);
+      proofMap.get(key).push(r);
+    }
+    const cleanUtr = String(r.utr || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (cleanUtr && cleanUtr.length >= 6) {
+      if (!utrMap.has(cleanUtr)) utrMap.set(cleanUtr, []);
+      utrMap.get(cleanUtr).push(r);
+    }
+  }
+
+  const flaggedProofIds = new Set();
+  const flaggedUtrIds = new Set();
+  const groups = [];
+
+  for (const [, list] of proofMap.entries()) {
+    if (list.length > 1) {
+      list.forEach((r) => flaggedProofIds.add(String(r.id)));
+      groups.push({ type: 'Same Screenshot', rows: list });
+    }
+  }
+  for (const [utr, list] of utrMap.entries()) {
+    if (list.length > 1) {
+      list.forEach((r) => flaggedUtrIds.add(String(r.id)));
+      groups.push({ type: `Same UTR (${utr})`, rows: list });
+    }
+  }
+
+  const allFlaggedIds = new Set([...flaggedProofIds, ...flaggedUtrIds]);
+  return { flaggedProofIds, flaggedUtrIds, allFlaggedIds, groups };
+}
+
+function showDuplicatePopup(groups, onInspect) {
+  document.getElementById('dupAlertModal')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'dupAlertModal';
+  backdrop.className = 'nb-modal-backdrop is-open';
+  backdrop.innerHTML = `
+    <div class="nb-modal" role="alertdialog" aria-modal="true" aria-label="Duplicate Payment Alert">
+      <div class="nb-modal__head" style="background: #ff6b4a; color: #0d0d0d;">
+        <div>
+          <span class="event-card__track" style="background:#ffe600;">⚠ FRAUD / DUPLICATE ALERT</span>
+          <h3 style="margin:6px 0 0;font-family:var(--font-display);font-size:24px;font-weight:700;">Duplicate Payment Proof Detected!</h3>
+        </div>
+        <button type="button" class="nb-modal__close" id="dupModalClose" aria-label="Close alert">✕</button>
+      </div>
+      <div class="nb-modal__body">
+        <p style="margin:0;font-size:14.5px;line-height:1.55;">
+          The system found <strong>${groups.length} duplicate match${groups.length > 1 ? 'es' : ''}</strong> where the
+          same UPI payment screenshot or transaction ID (UTR) was submitted more than once:
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;">
+          ${groups
+            .map(
+              (g) => `
+              <div class="dup-group-card">
+                <div class="dup-group-card__tag">${esc(g.type)} · ${g.rows.length} entries</div>
+                ${g.rows
+                  .map(
+                    (r) => `
+                    <div class="dup-group-card__row">
+                      <strong>${esc(r.registration_id)}</strong>
+                      <span>${esc(r.team_name || r.leader_name)} · ${esc(r.event_name || 'Event')}</span>
+                    </div>`
+                  )
+                  .join('')}
+              </div>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="nb-modal__foot">
+        <button type="button" class="btn btn--outline" id="dupModalDismiss">Dismiss</button>
+        <button type="button" class="btn btn--primary" id="dupModalInspect">Show Only Duplicates ↗</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+  const close = () => {
+    backdrop.classList.remove('is-open');
+    window.setTimeout(() => backdrop.remove(), 220);
+  };
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  backdrop.querySelector('#dupModalClose')?.addEventListener('click', close);
+  backdrop.querySelector('#dupModalDismiss')?.addEventListener('click', close);
+  backdrop.querySelector('#dupModalInspect')?.addEventListener('click', () => {
+    close();
+    if (onInspect) onInspect();
+  });
+}
+
 export async function mountAdminPage({ supabase = null, showEventFilter = true, onBack }) {
   const root = document.getElementById('adminRoot');
   if (!root) return;
@@ -125,6 +237,8 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
     const notPaidCount = rows.filter((r) => r.payment_status === 'Not Paid Yet').length;
 
     const eventNames = [...new Set(rows.map((r) => r.event_name || 'Paper Presentation'))];
+    const dupInfo = detectDuplicates(rows);
+    let onlyDuplicates = false;
 
     root.innerHTML = `
       <div class="admin-dash-head">
@@ -138,6 +252,21 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
           <button type="button" class="btn btn--primary btn--sm" id="adminLogoutBtn">Log Out</button>
         </div>
       </div>
+
+      ${
+        dupInfo.groups.length
+          ? `<div class="dup-banner" role="alert">
+              <div>
+                <strong>⚠ ${dupInfo.allFlaggedIds.size} Duplicate-Flagged Registration${dupInfo.allFlaggedIds.size > 1 ? 's' : ''} Found</strong>
+                <p style="margin:2px 0 0;font-size:13px;">${dupInfo.groups.length} matching screenshot/UTR group${dupInfo.groups.length > 1 ? 's' : ''} detected. Review before marking Paid.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn--outline btn--sm" id="dupFilterToggleBtn">Show Only Duplicates</button>
+                <button type="button" class="btn btn--primary btn--sm" id="dupOpenModalBtn">View Alert Pop-Up</button>
+              </div>
+            </div>`
+          : ''
+      }
 
       <div class="admin-kpis">
         <div class="card">
@@ -211,6 +340,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
 
       const filtered = rows.filter((r) => {
         const evName = r.event_name || 'Paper Presentation';
+        if (onlyDuplicates && !dupInfo.allFlaggedIds.has(String(r.id))) return false;
         if (evFilter && evName !== evFilter) return false;
         if (stFilter && r.payment_status !== stFilter) return false;
         if (q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
@@ -240,10 +370,14 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
                   ? 'status-pill status-pill--unpaid'
                   : 'status-pill';
           const hasProof = Boolean(r.proof_data_url || r.proof_path);
+          const isDupProof = dupInfo.flaggedProofIds.has(String(r.id));
+          const isDupUtr = dupInfo.flaggedUtrIds.has(String(r.id));
+          const dupRowCls = isDupProof || isDupUtr ? ' class="is-duplicate-row"' : '';
+          const dupBadges = `${isDupProof ? '<span class="dup-badge">DUP SCREENSHOT</span>' : ''}${isDupUtr ? '<span class="dup-badge dup-badge--utr">DUP UTR</span>' : ''}`;
 
           return `
-            <tr>
-              <td><strong>${esc(r.registration_id)}</strong></td>
+            <tr${dupRowCls}>
+              <td><strong>${esc(r.registration_id)}</strong>${dupBadges ? `<div class="dup-badge-wrap">${dupBadges}</div>` : ''}</td>
               <td>${esc(r.event_name || 'Paper Presentation')}</td>
               <td>${esc(r.team_name || r.leader_name)}</td>
               <td>${esc(r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.leader_mobile)}</small></td>
@@ -383,25 +517,44 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
       }
     });
 
-    // Attach Hold-to-Confirm safety interaction on every admin delete button
-    const bindHoldButtons = () => {
-      root.querySelectorAll('[data-delete-id]').forEach((delBtn) => {
-        attachHoldToConfirm(delBtn, {
-          duration: 900,
-          onConfirm: async () => {
-            const row = rows.find((r) => String(r.id) === delBtn.dataset.deleteId);
-            if (!row) return;
-            try {
-              await removeRegistration(row, supabase);
-              await showDashboard();
-            } catch (err) {
-              alert(err?.message || 'Could not delete registration.');
-            }
-          },
+      const bindHoldButtons = () => {
+        root.querySelectorAll('[data-delete-id]').forEach((delBtn) => {
+          attachHoldToConfirm(delBtn, {
+            duration: 900,
+            onConfirm: async () => {
+              const row = rows.find((r) => String(r.id) === delBtn.dataset.deleteId);
+              if (!row) return;
+              try {
+                await removeRegistration(row, supabase);
+                await showDashboard();
+              } catch (err) {
+                alert(err?.message || 'Could not delete registration.');
+              }
+            },
+          });
         });
-      });
-    };
-    bindHoldButtons();
+      };
+
+      const prevRenderRows = renderRows;
+      // bind hold buttons after initial render
+      window.requestAnimationFrame(bindHoldButtons);
+
+      const dupFilterBtn = document.getElementById('dupFilterToggleBtn');
+      const dupOpenBtn = document.getElementById('dupOpenModalBtn');
+      const toggleDupFilter = (forceOn = null) => {
+        onlyDuplicates = forceOn !== null ? forceOn : !onlyDuplicates;
+        if (dupFilterBtn) {
+          dupFilterBtn.textContent = onlyDuplicates ? 'Show All Registrations' : 'Show Only Duplicates';
+        }
+        renderRows();
+        bindHoldButtons();
+      };
+      dupFilterBtn?.addEventListener('click', () => toggleDupFilter());
+      dupOpenBtn?.addEventListener('click', () => showDuplicatePopup(dupInfo.groups, () => toggleDupFilter(true)));
+
+      if (dupInfo.groups.length) {
+        showDuplicatePopup(dupInfo.groups, () => toggleDupFilter(true));
+      }
   };
 
   if (await hasAdminSession(supabase)) {
