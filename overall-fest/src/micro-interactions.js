@@ -1,0 +1,251 @@
+// Curated Micro-Interactions Suite for TECH SAMPRATHI 2K27 (Overall Fest)
+// Features that genuinely sync with the Neo-Brutalist 60/40 design system:
+// 1. Toggle Squash      -> Theme & Sound toggles
+// 2. Tap Pill Glide     -> ACT 2 filter tabs (All / Technical / Non-Technical)
+// 3. Search Expand      -> ACT 2 live event search bar
+// 4. Velocity Tilt      -> Scroll-velocity skew/lean on cards & reel items
+// 5. Origin Aware Menu  -> Hamburger drawer expands from button origin
+// 6. Button to Progress -> Registration submit button morphs into progress bar
+// 7. Hold to Confirm    -> Admin delete button prevents accidental deletion
+// (Skipped: Skeleton Handoff — event cards are instant local data, no async fetch)
+
+export function initToggleSquash() {
+  const btns = document.querySelectorAll('[data-theme-toggle], #navSoundBtn, .sound-mini-btn');
+  const cleanups = [];
+  btns.forEach((btn) => {
+    const onClick = () => {
+      btn.classList.remove('is-squashing');
+      // force reflow to replay crisp squash animation
+      void btn.offsetWidth;
+      btn.classList.add('is-squashing');
+      window.setTimeout(() => btn.classList.remove('is-squashing'), 420);
+    };
+    btn.addEventListener('click', onClick);
+    cleanups.push(() => btn.removeEventListener('click', onClick));
+  });
+  return () => cleanups.forEach((fn) => fn());
+}
+
+export function initTapPillGlide(containerSelector = '.filter-pills') {
+  const container = document.querySelector(containerSelector);
+  if (!container) return () => {};
+
+  let glider = container.querySelector('.pill-glider');
+  if (!glider) {
+    glider = document.createElement('span');
+    glider.className = 'pill-glider';
+    glider.setAttribute('aria-hidden', 'true');
+    container.prepend(glider);
+  }
+  container.classList.add('has-pill-glider');
+
+  const moveTo = (btn) => {
+    if (!btn) return;
+    const cRect = container.getBoundingClientRect();
+    const bRect = btn.getBoundingClientRect();
+    const x = bRect.left - cRect.left + container.scrollLeft;
+    glider.style.width = `${bRect.width}px`;
+    glider.style.height = `${bRect.height}px`;
+    glider.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+
+    const filter = btn.dataset.filter || 'all';
+    glider.dataset.filter = filter;
+  };
+
+  const syncActive = () => {
+    const active = container.querySelector('.filter-pill.is-active') || container.querySelector('.filter-pill');
+    moveTo(active);
+  };
+
+  const onClick = (e) => {
+    const btn = e.target.closest('.filter-pill');
+    if (btn) window.requestAnimationFrame(() => moveTo(btn));
+  };
+
+  container.addEventListener('click', onClick);
+  window.addEventListener('resize', syncActive);
+  window.requestAnimationFrame(syncActive);
+  window.setTimeout(syncActive, 180);
+
+  return () => {
+    container.removeEventListener('click', onClick);
+    window.removeEventListener('resize', syncActive);
+  };
+}
+
+export function initSearchExpand({ onSearch } = {}) {
+  const wrap = document.getElementById('eventSearchWrap');
+  const toggleBtn = document.getElementById('eventSearchToggle');
+  const input = document.getElementById('eventSearchInput');
+  const clearBtn = document.getElementById('eventSearchClear');
+  if (!wrap || !toggleBtn || !input) return () => {};
+
+  const open = () => {
+    wrap.classList.add('is-open');
+    toggleBtn.setAttribute('aria-expanded', 'true');
+    window.setTimeout(() => input.focus(), 140);
+  };
+
+  const close = () => {
+    if (input.value.trim()) {
+      input.value = '';
+      if (onSearch) onSearch('');
+    }
+    wrap.classList.remove('is-open');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  const onToggle = () => {
+    if (wrap.classList.contains('is-open')) close();
+    else open();
+  };
+
+  const onInput = () => {
+    if (onSearch) onSearch(input.value.trim().toLowerCase());
+    if (clearBtn) clearBtn.classList.toggle('hidden', !input.value);
+  };
+
+  const onClear = () => {
+    input.value = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
+    if (onSearch) onSearch('');
+    input.focus();
+  };
+
+  const onKey = (e) => {
+    if (e.key === 'Escape' && wrap.classList.contains('is-open')) close();
+  };
+
+  toggleBtn.addEventListener('click', onToggle);
+  input.addEventListener('input', onInput);
+  clearBtn?.addEventListener('click', onClear);
+  input.addEventListener('keydown', onKey);
+
+  return () => {
+    toggleBtn.removeEventListener('click', onToggle);
+    input.removeEventListener('input', onInput);
+    clearBtn?.removeEventListener('click', onClear);
+    input.removeEventListener('keydown', onKey);
+  };
+}
+
+export function initVelocityTilt() {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMobile = window.innerWidth < 768;
+  if (reducedMotion || isMobile) return () => {};
+
+  let lastY = window.scrollY;
+  let currentSkew = 0;
+  let targetSkew = 0;
+  let rafId = null;
+
+  const getTargets = () => document.querySelectorAll('.bento-reel__item, .event-card, .metric-cell');
+
+  const tick = () => {
+    const nowY = window.scrollY;
+    const delta = nowY - lastY;
+    lastY = nowY;
+
+    // Gentle velocity clamp for Neo-Brutalist crispness (±3.2deg max)
+    targetSkew = Math.max(-3.2, Math.min(3.2, delta * 0.085));
+    currentSkew += (targetSkew - currentSkew) * 0.16;
+
+    if (Math.abs(currentSkew) > 0.03) {
+      getTargets().forEach((el) => {
+        if (!el.matches(':hover')) {
+          el.style.transform = `skewY(${currentSkew.toFixed(2)}deg)`;
+        }
+      });
+    } else if (Math.abs(targetSkew) < 0.02) {
+      getTargets().forEach((el) => {
+        if (el.style.transform.includes('skewY')) {
+          el.style.transform = '';
+        }
+      });
+    }
+
+    rafId = window.requestAnimationFrame(tick);
+  };
+
+  rafId = window.requestAnimationFrame(tick);
+
+  return () => {
+    if (rafId !== null) window.cancelAnimationFrame(rafId);
+    getTargets().forEach((el) => {
+      if (el.style.transform.includes('skewY')) el.style.transform = '';
+    });
+  };
+}
+
+export function setButtonProgressState(btn, state = 'idle', label = '') {
+  if (!btn) return;
+  btn.classList.remove('btn-progress--loading', 'btn-progress--done');
+  if (state === 'loading') {
+    btn.dataset.origText = btn.dataset.origText || btn.textContent;
+    btn.classList.add('btn-progress', 'btn-progress--loading');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="btn-progress__fill"></span><span class="btn-progress__label">${label || 'Submitting…'}</span>`;
+  } else if (state === 'done') {
+    btn.classList.add('btn-progress', 'btn-progress--done');
+    btn.innerHTML = `<span class="btn-progress__label">${label || 'Saved ✓'}</span>`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = label || btn.dataset.origText || btn.textContent;
+  }
+}
+
+export function attachHoldToConfirm(btn, { duration = 900, onConfirm } = {}) {
+  if (!btn || btn.dataset.holdBound === '1') return;
+  btn.dataset.holdBound = '1';
+  btn.classList.add('hold-confirm-btn');
+
+  const fill = document.createElement('span');
+  fill.className = 'hold-confirm-btn__fill';
+  fill.setAttribute('aria-hidden', 'true');
+  btn.prepend(fill);
+
+  const origLabel = btn.textContent.trim();
+  const labelSpan = document.createElement('span');
+  labelSpan.className = 'hold-confirm-btn__label';
+  labelSpan.textContent = origLabel;
+  Array.from(btn.childNodes).forEach((node) => {
+    if (node !== fill) node.remove();
+  });
+  btn.appendChild(labelSpan);
+
+  let timer = null;
+  let held = false;
+
+  const start = (e) => {
+    e.preventDefault();
+    if (held) return;
+    held = true;
+    btn.classList.add('is-holding');
+    labelSpan.textContent = 'Hold…';
+    fill.style.transition = `transform ${duration}ms linear`;
+    window.requestAnimationFrame(() => {
+      fill.style.transform = 'scaleX(1)';
+    });
+    timer = window.setTimeout(() => {
+      held = false;
+      btn.classList.remove('is-holding');
+      labelSpan.textContent = 'Deleted ✓';
+      if (onConfirm) onConfirm();
+    }, duration);
+  };
+
+  const cancel = () => {
+    if (!held) return;
+    held = false;
+    clearTimeout(timer);
+    btn.classList.remove('is-holding');
+    fill.style.transition = 'transform 180ms ease-out';
+    fill.style.transform = 'scaleX(0)';
+    labelSpan.textContent = origLabel;
+  };
+
+  btn.addEventListener('pointerdown', start);
+  window.addEventListener('pointerup', cancel);
+  btn.addEventListener('pointerleave', cancel);
+  btn.addEventListener('pointercancel', cancel);
+}

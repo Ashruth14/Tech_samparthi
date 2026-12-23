@@ -3,6 +3,7 @@ import './styles/editorial-upgrade.css';
 import './styles/luxury-polish.css';
 import './styles/mobile-experience.css';
 import './styles/neo-brutalism.css';
+import './styles/micro-interactions.css';
 import {
   EVENTS,
   EVENT_KEYS,
@@ -18,6 +19,13 @@ import { saveLocalRegistration } from './portal-api.js';
 import { renderAdminShell, mountAdminPage } from './admin-page.js';
 import { initCustomCursor } from './cursor.js';
 import { mountMobileTabBar } from './mobile-nav.js';
+import {
+  initToggleSquash,
+  initTapPillGlide,
+  initSearchExpand,
+  initVelocityTilt,
+  setButtonProgressState,
+} from './micro-interactions.js';
 
 const THEME_KEY = 'ts2k27_theme';
 function getCurrentTheme() {
@@ -40,7 +48,9 @@ let cleanupNav = () => {};
 let cleanupPaste = () => {};
 let cleanupCursor = () => {};
 let cleanupMobileTab = () => {};
+let cleanupMicro = () => {};
 let activeCategory = 'all';
+let activeSearchQuery = '';
 
 const BASE = import.meta.env.BASE_URL;
 const esc = (val) =>
@@ -110,11 +120,25 @@ function footerHTML() {
   `;
 }
 
-function renderEventCards(category) {
+function renderEventCards(category, query = '') {
+  const q = String(query || '').trim().toLowerCase();
   const keys = EVENT_KEYS.filter((slug) => {
-    if (category === 'all') return true;
-    return EVENTS[slug].category === category;
+    const ev = EVENTS[slug];
+    if (category !== 'all' && ev.category !== category) return false;
+    if (q) {
+      const hay = `${ev.name} ${ev.tagline} ${ev.badge} ${ev.category} ${ev.roundsSummary}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
   });
+
+  if (!keys.length) {
+    return `<div class="card" style="grid-column: 1 / -1; text-align: center; padding: 36px 20px;">
+      <div class="card__tag">No Match</div>
+      <h3 class="card__title" style="margin-top: 10px;">No events match “${esc(query)}”.</h3>
+      <p class="metric-cell__desc">Try searching for “Paper”, “Quiz”, “Coding”, “Esports”, or “Cluetron”.</p>
+    </div>`;
+  }
 
   const palette = ['yellow', 'cyan', 'coral', 'violet'];
   return keys
@@ -368,10 +392,25 @@ function renderHome() {
               <button type="button" class="filter-pill" data-filter="technical">Technical (06)</button>
               <button type="button" class="filter-pill" data-filter="non-technical">Non-Technical (02)</button>
             </div>
+
+            <div class="search-expand" id="eventSearchWrap">
+              <button type="button" class="search-expand__btn" id="eventSearchToggle" aria-expanded="false" aria-controls="eventSearchInput">
+                <span aria-hidden="true">⌕</span>
+                <span>Search</span>
+              </button>
+              <input
+                type="search"
+                id="eventSearchInput"
+                class="search-expand__input"
+                placeholder="Find an event…"
+                aria-label="Search events"
+              />
+              <button type="button" class="search-expand__clear hidden" id="eventSearchClear" aria-label="Clear search">✕</button>
+            </div>
           </div>
 
           <div class="events-grid" id="eventsGrid" data-reveal>
-            ${renderEventCards(activeCategory)}
+            ${renderEventCards(activeCategory, activeSearchQuery)}
           </div>
         </div>
       </section>
@@ -1123,10 +1162,9 @@ function bindCommonUI(slug) {
         activeCategory = pill.dataset.filter || 'all';
         document.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
         const grid = document.getElementById('eventsGrid');
-        if (grid) grid.innerHTML = renderEventCards(activeCategory);
+        if (grid) grid.innerHTML = renderEventCards(activeCategory, activeSearchQuery);
       });
     });
-    startCountdown();
   } else {
     const ev = EVENTS[slug];
     document.getElementById('copyUpiBtn')?.addEventListener('click', (e) => {
@@ -1246,11 +1284,11 @@ function bindCommonUI(slug) {
         payment_status: isPaidMode ? 'Pending Verification' : 'Not Paid Yet',
       };
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Submitting…';
+      setButtonProgressState(submitBtn, 'loading', 'Submitting…');
 
       try {
         const saved = await saveLocalRegistration(record);
+        setButtonProgressState(submitBtn, 'done', 'Saved ✓');
         playChime('start');
 
         let mailBody = `Registration ID: ${saved.registration_id}\nEvent: ${ev.name}\nPayment Status: ${saved.payment_status}\n`;
@@ -1282,8 +1320,7 @@ function bindCommonUI(slug) {
       } catch (err) {
         fb.classList.add('form-status--err');
         fb.textContent = err?.message || 'Submission failed. Please retry.';
-        submitBtn.disabled = false;
-        submitBtn.textContent = `Submit ${isTeam ? 'Team ' : ''}Registration ↗`;
+        setButtonProgressState(submitBtn, 'idle', `Submit ${isTeam ? 'Team ' : ''}Registration ↗`);
       }
     });
   }
@@ -1317,6 +1354,7 @@ function route(isInitial = false) {
   cleanupPaste();
   cleanupCursor();
   cleanupMobileTab();
+  cleanupMicro();
   clearInterval(countdownTimer);
 
   const hash = location.hash.slice(1);
@@ -1345,6 +1383,7 @@ function route(isInitial = false) {
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     cleanupMobileTab = mountMobileTabBar({ mode: 'event', onNavigate: smoothScrollTo });
+    cleanupMicro = initToggleSquash();
     const ids = ['about', ...EVENTS[hash].sections.map((s) => s.id), 'payment', 'register'];
     cleanupNav = initActiveNav(ids);
   } else {
@@ -1359,6 +1398,22 @@ function route(isInitial = false) {
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     cleanupMobileTab = mountMobileTabBar({ mode: 'home', onNavigate: smoothScrollTo });
+    const cSquash = initToggleSquash();
+    const cGlider = initTapPillGlide('.filter-pills');
+    const cSearch = initSearchExpand({
+      onSearch: (q) => {
+        activeSearchQuery = q;
+        const grid = document.getElementById('eventsGrid');
+        if (grid) grid.innerHTML = renderEventCards(activeCategory, activeSearchQuery);
+      },
+    });
+    const cVel = initVelocityTilt();
+    cleanupMicro = () => {
+      cSquash();
+      cGlider();
+      cSearch();
+      cVel();
+    };
     cleanupNav = initActiveNav(['overview', 'events', 'matrix', 'contact']);
   }
 }

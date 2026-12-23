@@ -1,0 +1,301 @@
+/* ==========================================================================
+   MICRO-INTERACTIONS STYLES (Neo-Brutalist 60/40 Compatible)
+   Toggle Squash · Tap Pill Glide · Search Expand · Origin Aware Menu
+   Button to Progress · Hold to Confirm
+   ========================================================================== */
+
+/* 1. Toggle Squash */
+@keyframes nbToggleSquash {
+  0%   { transform: scale(1, 1); }
+  28%  { transform: scale(1.16, 0.78); }
+  56%  { transform: scale(0.92, 1.1); }
+  78%  { transform: scale(1.04, 0.96); }
+  100% { transform: scale(1, 1); }
+}
+
+.is-squashing {
+  animation: nbToggleSquash 0.4s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* 2. Tap Pill Glide (ACT 2 filter bar) */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.filter-pills.has-pill-glider {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px;
+  gap: 6px !important;
+  background: var(--nb-white);
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+[data-theme="dark"] .filter-pills.has-pill-glider {
+  background: #181c26;
+  border-color: #f4f1ea;
+}
+
+.pill-glider {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  z-index: 0;
+  border-radius: 2px;
+  background: var(--nb-yellow);
+  border: 2px solid #0d0d0d;
+  box-shadow: 2px 2px 0 #0d0d0d;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease;
+  pointer-events: none;
+}
+
+.pill-glider[data-filter="technical"] {
+  background: var(--nb-cyan);
+}
+.pill-glider[data-filter="non-technical"] {
+  background: var(--nb-coral);
+}
+
+.filter-pills.has-pill-glider .filter-pill {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 9px 18px !important;
+  margin: 0 !important;
+  color: var(--nb-ink) !important;
+}
+
+.filter-pills.has-pill-glider .filter-pill:hover {
+  transform: none !important;
+}
+
+[data-theme="dark"] .filter-pills.has-pill-glider .filter-pill {
+  color: #f4f1ea !important;
+}
+[data-theme="dark"] .filter-pills.has-pill-glider .filter-pill.is-active {
+  color: #0d0d0d !important;
+}
+.filter-pills.has-pill-glider .filter-pill.is-active {
+  color: #0d0d0d !important;
+}
+
+/* 3. Search Expand */
+.search-expand {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  background: var(--nb-white);
+  box-shadow: var(--nb-shadow-sm);
+  overflow: hidden;
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+  width: 118px;
+}
+
+.search-expand.is-open {
+  width: min(310px, 100%);
+  background: #fffbe0;
+}
+
+[data-theme="dark"] .search-expand {
+  background: #181c26;
+  border-color: #f4f1ea;
+}
+[data-theme="dark"] .search-expand.is-open {
+  background: #12151e;
+}
+
+.search-expand__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: var(--nb-ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .search-expand__btn {
+  color: #f4f1ea;
+}
+
+.search-expand__input {
+  flex: 1;
+  min-width: 0;
+  height: 100% !important;
+  min-height: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 8px 0 2px !important;
+  font-size: 13.5px !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.search-expand.is-open .search-expand__input {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.search-expand__clear {
+  border: none;
+  background: transparent;
+  color: var(--nb-ink);
+  font-weight: 700;
+  padding: 0 12px;
+  height: 100%;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .search-expand__clear {
+  color: #ffe600;
+}
+
+/* 4. Origin Aware Menu (Mobile Hamburger Drawer) */
+.mobile-drawer {
+  transform-origin: top right;
+  opacity: 0;
+  transform: scaleY(0.86) scaleX(0.96) translateY(-8px);
+  pointer-events: none;
+  display: flex !important;
+  flex-direction: column;
+  max-height: 0;
+  overflow: hidden;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-width: 0 !important;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-drawer.is-open {
+  opacity: 1;
+  transform: scaleY(1) scaleX(1) translateY(0);
+  pointer-events: auto;
+  max-height: 460px;
+  padding-top: 10px !important;
+  padding-bottom: 18px !important;
+  border-top: var(--nb-border-sm) !important;
+  border-bottom: var(--nb-border) !important;
+}
+
+@media (min-width: 769px) {
+  .mobile-drawer {
+    display: none !important;
+  }
+}
+
+/* 5. Button to Progress */
+.btn-progress {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-progress__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--nb-cyan);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: btnProgressSweep 1.2s ease-in-out infinite;
+  z-index: 0;
+}
+
+.btn-progress__label {
+  position: relative;
+  z-index: 1;
+}
+
+.btn-progress--done {
+  background: #38e4d3 !important;
+  color: #0d0d0d !important;
+}
+
+@keyframes btnProgressSweep {
+  0%   { transform: scaleX(0.08) translateX(-10%); }
+  50%  { transform: scaleX(0.65) translateX(25%); }
+  100% { transform: scaleX(0.95) translateX(100%); }
+}
+
+/* 6. Hold to Confirm (Admin Delete Safety) */
+.hold-confirm-btn {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.hold-confirm-btn__fill {
+  position: absolute;
+  inset: 0;
+  background: #ff6b4a;
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 0;
+}
+
+.hold-confirm-btn__label {
+  position: relative;
+  z-index: 1;
+}
+
+.hold-confirm-btn.is-holding {
+  color: #0d0d0d !important;
+  border-color: #0d0d0d !important;
+}
+
+@media (max-width: 768px) {
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filter-pills.has-pill-glider {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .search-expand,
+  .search-expand.is-open {
+    width: 100%;
+  }
+  .search-expand__input {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-squashing,
+  .btn-progress__fill {
+    animation: none !important;
+  }
+  .pill-glider,
+  .search-expand,
+  .mobile-drawer {
+    transition: none !important;
+  }
+}

@@ -1,3 +1,4 @@
+import { attachHoldToConfirm } from './micro-interactions.js';
 import {
   adminSignIn,
   adminSignOut,
@@ -377,17 +378,30 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
         }
       }
 
-      if (btn.dataset.deleteId && confirm('Permanently delete this registration?')) {
-        const row = rows.find((r) => String(r.id) === btn.dataset.deleteId);
-        if (!row) return;
-        try {
-          await removeRegistration(row, supabase);
-          await showDashboard();
-        } catch (err) {
-          alert(err?.message || 'Could not delete registration.');
-        }
+      if (btn.dataset.deleteId) {
+        return; // handled by hold-to-confirm below
       }
     });
+
+    // Attach Hold-to-Confirm safety interaction on every admin delete button
+    const bindHoldButtons = () => {
+      root.querySelectorAll('[data-delete-id]').forEach((delBtn) => {
+        attachHoldToConfirm(delBtn, {
+          duration: 900,
+          onConfirm: async () => {
+            const row = rows.find((r) => String(r.id) === delBtn.dataset.deleteId);
+            if (!row) return;
+            try {
+              await removeRegistration(row, supabase);
+              await showDashboard();
+            } catch (err) {
+              alert(err?.message || 'Could not delete registration.');
+            }
+          },
+        });
+      });
+    };
+    bindHoldButtons();
   };
 
   if (await hasAdminSession(supabase)) {
