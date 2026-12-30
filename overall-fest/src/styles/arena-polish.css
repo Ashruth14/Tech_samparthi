@@ -1,0 +1,421 @@
+/* ==========================================================================
+   TECH SAMPRATHI 2K27 — ARENA & GLOBAL UI POLISH (Final Cascade Override)
+   Fixes card jitter, footer crowding, nested layout collisions, and navbar
+   spacing while delivering a crisp, award-worthy Editorial × Neo-Brutalist UI.
+   ========================================================================== */
+
+/* ---------- 1. ROCK-STEADY, BALANCED ARENA GRID ---------- */
+.events-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+}
+
+.event-card,
+.event-card--wide,
+.event-card--tall,
+.event-card--full,
+.event-card--featured,
+.event-card--accent {
+  grid-column: span 1 !important;
+  grid-row: span 1 !important;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  min-height: 318px !important;
+  padding: 22px 22px 20px !important;
+  border: 3px solid #0d0d0d !important;
+  border-radius: 10px !important;
+  box-shadow: 5px 5px 0 #0d0d0d !important;
+  overflow: hidden !important;
+  text-decoration: none !important;
+  transform: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.event-card::after {
+  display: none !important;
+}
+
+/* Keep decorative ghost number strictly behind content */
+.event-card__ghost-num {
+  position: absolute !important;
+  top: -4px !important;
+  right: 12px !important;
+  font-size: 76px !important;
+  line-height: 1 !important;
+  color: rgba(13, 13, 13, 0.08) !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+.event-card__top,
+.event-card__body,
+.event-card__meta,
+.event-card__foot {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+/* Crisp single-line header row */
+.event-card__top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 16px !important;
+}
+
+.event-card__icon-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+}
+
+.event-card__icon {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  border: 2px solid #0d0d0d !important;
+  background: #ffffff !important;
+  box-shadow: 2px 2px 0 #0d0d0d !important;
+}
+
+.event-card__num {
+  font-family: var(--font-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  color: #0d0d0d !important;
+}
+
+.event-card__track {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  padding: 3px 8px !important;
+  border: 2px solid #0d0d0d !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: #0d0d0d !important;
+  font-family: var(--font-mono) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+}
+
+/* Body with comfortable breathing room */
+.event-card__body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin-bottom: 14px !important;
+}
+
+.event-card__title {
+  margin: 0 !important;
+  font-family: var(--font-display) !important;
+  font-size: clamp(21px, 1.8vw, 25px) !important;
+  font-weight: 700 !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.025em !important;
+  color: #0d0d0d !important;
+}
+
+.event-card__desc {
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+  color: rgba(13, 13, 13, 0.84) !important;
+}
+
+/* Meta pushed cleanly down to align across sibling cards */
+.event-card__meta {
+  margin-top: auto !important;
+  margin-bottom: 12px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: rgba(13, 13, 13, 0.78) !important;
+}
+
+.event-card__meta-dot {
+  opacity: 0.45;
+}
+
+/* Clean 2-row Card Footer — ZERO collision, ZERO wrapping chaos */
+.event-card__foot {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  padding-top: 12px !important;
+  border-top: 2px solid #0d0d0d !important;
+}
+
+.event-card__fee-row {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+.event-card__fee {
+  font-family: var(--font-display) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  color: #0d0d0d !important;
+}
+
+.event-card__fee-sub {
+  font-family: var(--font-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: rgba(13, 13, 13, 0.72) !important;
+  text-align: right !important;
+}
+
+.event-card__actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.event-card__wa-btn,
+.event-card__quick-btn {
+  height: 34px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 12px !important;
+  border: 2px solid #0d0d0d !important;
+  border-radius: 7px !important;
+  box-shadow: 2px 2px 0 #0d0d0d !important;
+  font-family: var(--font-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  text-decoration: none !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+.event-card__wa-btn {
+  background: #25d366 !important;
+  color: #0d0d0d !important;
+}
+
+.event-card__quick-btn {
+  background: #ffffff !important;
+  color: #0d0d0d !important;
+}
+
+.event-card__arrow {
+  margin-left: auto !important;
+  width: 34px !important;
+  height: 34px !important;
+  flex-shrink: 0 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border: 2px solid #0d0d0d !important;
+  border-radius: 7px !important;
+  background: #0d0d0d !important;
+  color: #ffe600 !important;
+  box-shadow: 2px 2px 0 rgba(13, 13, 13, 0.25) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, color 0.16s ease !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .event-card:hover {
+    transform: translate(-2px, -3px) !important;
+    box-shadow: 8px 8px 0 #0d0d0d !important;
+  }
+  .event-card__wa-btn:hover,
+  .event-card__quick-btn:hover {
+    transform: translate(1px, 1px) !important;
+    box-shadow: 1px 1px 0 #0d0d0d !important;
+  }
+  .event-card:hover .event-card__arrow {
+    background: #ffffff !important;
+    color: #0d0d0d !important;
+    transform: rotate(45deg) !important;
+  }
+}
+
+/* Dark mode card shadow pop */
+[data-theme="dark"] .event-card {
+  box-shadow: 5px 5px 0 #f4f1ea !important;
+}
+[data-theme="dark"] .event-card:hover {
+  box-shadow: 8px 8px 0 #ffe600 !important;
+}
+
+/* Balanced 2-column grid when filtering Non-Technical (2 cards) */
+@media (min-width: 1200px) {
+  .events-grid:has(.event-card:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .events-grid:has(.event-card:nth-child(6):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Laptop / Tablet */
+@media (max-width: 1199px) and (min-width: 681px) {
+  .events-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+  }
+}
+
+/* Mobile */
+@media (max-width: 680px) {
+  .events-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .event-card {
+    min-height: 0 !important;
+    padding: 20px !important;
+  }
+}
+
+/* ---------- 2. CLEAN NAVBAR SPACING (Prevent Laptop Wrapping) ---------- */
+.navbar__inner {
+  gap: 12px !important;
+}
+.nav-links {
+  gap: 4px !important;
+}
+.nav-actions {
+  gap: 8px !important;
+  flex-shrink: 0 !important;
+}
+.nav-actions .btn--sm,
+.nav-actions .sound-mini-btn {
+  white-space: nowrap !important;
+  padding: 7px 11px !important;
+  font-size: 11px !important;
+}
+
+@media (max-width: 1180px) and (min-width: 769px) {
+  .nav-links .nav-link__idx {
+    display: none !important;
+  }
+  #navSoundBtn {
+    display: none !important;
+  }
+}
+
+/* ---------- 3. ADMIN CONSOLE DARK/LIGHT CONSISTENCY ---------- */
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.admin-toolbar select {
+  min-width: 170px;
+}
+
+.table-wrap {
+  border: var(--nb-border);
+  border-radius: 10px;
+  box-shadow: var(--nb-shadow-sm);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-table th {
+  white-space: nowrap;
+}
+
+.adm-announce-control {
+  border-radius: 10px !important;
+}
+
+[data-theme="dark"] .adm-announce-control,
+[data-theme="dark"] .adm-rev-card:not(.adm-rev-card--upi):not(.adm-rev-card--cash),
+[data-theme="dark"] .adm-event-pill:not(.is-active):hover,
+[data-theme="dark"] .ts-tl-card,
+[data-theme="dark"] .ts-faq-item,
+[data-theme="dark"] .ts-day-tabs,
+[data-theme="dark"] .ts-lookup-card {
+  background: #181c26 !important;
+  color: #f4f1ea !important;
+  border-color: #f4f1ea !important;
+}
+[data-theme="dark"] .ts-day-tab {
+  color: #f4f1ea !important;
+}
+[data-theme="dark"] .ts-day-tab.is-active {
+  color: #0d0d0d !important;
+  background: #ffe600 !important;
+}
+[data-theme="dark"] .adm-event-pill:not(.is-active) {
+  background: #181c26 !important;
+  color: #f4f1ea !important;
+  border-color: #f4f1ea !important;
+  box-shadow: 2px 2px 0 #38e4d3 !important;
+}
+[data-theme="dark"] .adm-event-pill.is-active {
+  background: #ffe600 !important;
+  color: #0d0d0d !important;
+  border-color: #0d0d0d !important;
+}
+[data-theme="dark"] .adm-checkin-btn:not(.is-checked) {
+  background: #181c26 !important;
+  color: #f4f1ea !important;
+  border-color: #f4f1ea !important;
+}
+[data-theme="dark"] .adm-timestamp {
+  color: #b7bcc8 !important;
+}
+[data-theme="dark"] .table-wrap {
+  background: #181c26 !important;
+  border-color: #f4f1ea !important;
+}
+[data-theme="dark"] .admin-table td {
+  color: #f4f1ea !important;
+  border-bottom-color: rgba(244, 241, 234, 0.16) !important;
+}
+[data-theme="dark"] .admin-table th {
+  background: #0d0d0d !important;
+  color: #ffe600 !important;
+}
+[data-theme="dark"] .ts-announce-bar {
+  background: #ffe600 !important;
+  color: #0d0d0d !important;
+}
+
+/* Smooth rounded Neo-Brutalist consistency on timeline & FAQ */
+.ts-tl-card,
+.ts-faq-item,
+.ts-day-tabs {
+  border-radius: 10px !important;
+}
+
+/* Fix quick-preview modal Share button alignment */
+.nb-modal__foot .event-card__wa-btn {
+  flex: 1;
+  min-width: 140px;
+  height: auto !important;
+  padding: 12px 16px !important;
+}

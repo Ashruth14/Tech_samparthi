@@ -7,6 +7,7 @@ import './styles/micro-interactions.css';
 import './styles/visual-craft.css';
 import './styles/admin-ops.css';
 import './styles/extra-features.css';
+import './styles/arena-polish.css';
 import {
   getWhatsAppShareUrl,
   renderDigitalPassCanvas,
@@ -170,7 +171,7 @@ function renderEventCards(category, query = '') {
         else if (keys.length === 3) variantClass = ' event-card--tall';
       }
       const nbColor = ev.category === 'non-technical' ? (idx % 2 === 0 ? 'coral' : 'violet') : palette[idx % palette.length];
-      const trackLabel = ev.category === 'non-technical' ? 'Non-Technical' : 'Technical';
+      const trackLabel = ev.category === 'non-technical' ? 'Non-Tech' : 'Tech';
       return `
         <a class="event-card${variantClass}" data-nb-color="${nbColor}" data-track="${ev.category}" href="#${slug}" data-cursor="OPEN">
           <span class="event-card__ghost-num" aria-hidden="true">${ev.num}</span>
@@ -187,13 +188,16 @@ function renderEventCards(category, query = '') {
           </div>
           <div class="event-card__meta">
             <span>${ev.badge}</span>
-            <span>·</span>
+            <span class="event-card__meta-dot">•</span>
             <span>${ev.roundsSummary}</span>
           </div>
           <div class="event-card__foot">
-            <span class="event-card__fee">${ev.feeShort} <small>${ev.feeSub}</small></span>
+            <div class="event-card__fee-row">
+              <span class="event-card__fee">${ev.feeShort}</span>
+              <small class="event-card__fee-sub">${ev.feeSub}</small>
+            </div>
             <div class="event-card__actions">
-              <a class="event-card__wa-btn" href="${getWhatsAppShareUrl(slug, ev)}" target="_blank" rel="noopener noreferrer" data-wa-share="${slug}" aria-label="Share ${ev.name} on WhatsApp">WA</a>
+              <a class="event-card__wa-btn" href="${getWhatsAppShareUrl(slug, ev)}" target="_blank" rel="noopener noreferrer" data-wa-share="${slug}" aria-label="Share ${ev.name} on WhatsApp">Share</a>
               <button type="button" class="event-card__quick-btn" data-quick-view="${slug}">Quick</button>
               <span class="event-card__arrow" aria-hidden="true">↗</span>
             </div>
@@ -776,10 +780,10 @@ function renderEventDetail(slug) {
           <div class="hero-top-meta">
             <div class="eyebrow-tag">
               <span class="eyebrow-tag__dot"></span>
-              <span>TECH SAMPRATHI 2K27 · TRACK ${ev.num} OF 07</span>
+              <span>TECH SAMPRATHI 2K27 · TRACK ${ev.num} OF 08</span>
             </div>
             <div class="meta-crumbs">
-              <a href="#" style="color: var(--accent-cyan); text-decoration: underline;">← All 7 Events</a>
+              <a href="#" style="color: var(--accent-cyan); text-decoration: underline;">← All 8 Events</a>
               <span>${ev.badge}</span>
             </div>
           </div>
@@ -1091,7 +1095,7 @@ function renderEventDetail(slug) {
                 <input type="checkbox" required />
                 <span>
                   I confirm that the registration details submitted above are accurate and understand that
-                  payment remains pending until verified by the organizers.
+                  UPI entries are verified by the organizers and Cash entries are payable at the desk on 29 &amp; 30 Jan 2027.
                 </span>
               </label>
 

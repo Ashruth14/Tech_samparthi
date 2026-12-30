@@ -139,15 +139,17 @@ export function initVelocityTilt() {
   let targetSkew = 0;
   let rafId = null;
 
-  const getTargets = () => document.querySelectorAll('.bento-reel__item, .event-card, .metric-cell');
+  // Keep Arena cards & metric blocks rock-steady (no jitter/skew conflict with hover).
+  // Apply subtle velocity lean ONLY to the horizontal showcase strip.
+  const getTargets = () => document.querySelectorAll('.bento-reel__item');
 
   const tick = () => {
     const nowY = window.scrollY;
     const delta = nowY - lastY;
     lastY = nowY;
 
-    // Gentle velocity clamp for Neo-Brutalist crispness (±3.2deg max)
-    targetSkew = Math.max(-3.2, Math.min(3.2, delta * 0.085));
+    // Gentle velocity clamp (±1.4deg max)
+    targetSkew = Math.max(-1.4, Math.min(1.4, delta * 0.04));
     currentSkew += (targetSkew - currentSkew) * 0.16;
 
     if (Math.abs(currentSkew) > 0.03) {
