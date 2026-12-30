@@ -173,7 +173,7 @@ function renderEventCards(category, query = '') {
       const nbColor = ev.category === 'non-technical' ? (idx % 2 === 0 ? 'coral' : 'violet') : palette[idx % palette.length];
       const trackLabel = ev.category === 'non-technical' ? 'Non-Tech' : 'Tech';
       return `
-        <a class="event-card${variantClass}" data-nb-color="${nbColor}" data-track="${ev.category}" href="#${slug}" data-cursor="OPEN">
+        <article class="event-card${variantClass}" data-nb-color="${nbColor}" data-track="${ev.category}" data-event-href="#${slug}" role="link" tabindex="0" data-cursor="OPEN" aria-label="Open ${ev.name} details">
           <span class="event-card__ghost-num" aria-hidden="true">${ev.num}</span>
           <div class="event-card__top">
             <div class="event-card__icon-row">
@@ -199,10 +199,10 @@ function renderEventCards(category, query = '') {
             <div class="event-card__actions">
               <a class="event-card__wa-btn" href="${getWhatsAppShareUrl(slug, ev)}" target="_blank" rel="noopener noreferrer" data-wa-share="${slug}" aria-label="Share ${ev.name} on WhatsApp">Share</a>
               <button type="button" class="event-card__quick-btn" data-quick-view="${slug}">Quick</button>
-              <span class="event-card__arrow" aria-hidden="true">↗</span>
+              <a class="event-card__arrow" href="#${slug}" aria-label="Open ${ev.name}">↗</a>
             </div>
           </div>
-        </a>
+        </article>
       `;
     })
     .join('');
@@ -1255,21 +1255,37 @@ function bindCommonUI(slug) {
       });
     });
 
-    // Quick-Preview & WhatsApp Share handlers (delegated on eventsGrid)
-    document.getElementById('eventsGrid')?.addEventListener('click', (e) => {
-      const waBtn = e.target.closest('[data-wa-share]');
-      if (waBtn) {
+    // Quick-Preview, WhatsApp Share & Card Navigation handlers (delegated on eventsGrid)
+    const eventsGridEl = document.getElementById('eventsGrid');
+    eventsGridEl?.addEventListener('click', (e) => {
+      if (e.target.closest('[data-wa-share]')) {
         e.stopPropagation();
         return;
       }
       const qBtn = e.target.closest('[data-quick-view]');
-      if (!qBtn) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const evSlug = qBtn.dataset.quickView;
-      const ev = EVENTS[evSlug];
-      if (!ev) return;
-      openQuickViewModal(evSlug, ev);
+      if (qBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const evSlug = qBtn.dataset.quickView;
+        const ev = EVENTS[evSlug];
+        if (!ev) return;
+        openQuickViewModal(evSlug, ev);
+        return;
+      }
+      if (e.target.closest('a[href]')) return;
+      const card = e.target.closest('.event-card[data-event-href]');
+      if (card?.dataset.eventHref) {
+        window.location.hash = card.dataset.eventHref;
+      }
+    });
+    eventsGridEl?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target.closest('a, button')) return;
+      const card = e.target.closest('.event-card[data-event-href]');
+      if (card?.dataset.eventHref) {
+        e.preventDefault();
+        window.location.hash = card.dataset.eventHref;
+      }
     });
   } else {
     const ev = EVENTS[slug];
