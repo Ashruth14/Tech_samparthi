@@ -5,6 +5,7 @@ import {
   collection,
   addDoc,
   getDocs,
+  onSnapshot,
   updateDoc,
   deleteDoc,
   doc,
@@ -26,6 +27,14 @@ import { isFirebaseConfigured, db, auth, storage } from './firebase.js';
 
 const LS_KEY = 'ts2k27_registrations_v1';
 const ADMIN_TOKEN_KEY = 'ts2k27_admin_token';
+const ADMIN_EMAIL_KEY = 'ts2k27_admin_email';
+
+export function getCurrentAdminEmail() {
+  if (isFirebaseConfigured && auth?.currentUser?.email) {
+    return auth.currentUser.email;
+  }
+  return sessionStorage.getItem(ADMIN_EMAIL_KEY) || '';
+}
 
 function readLocalStore() {
   try {
@@ -161,7 +170,9 @@ export async function adminSignIn(email, password, supabase = null) {
   // 1) Firebase Authentication when configured
   if (isFirebaseConfigured && auth) {
     const cred = await signInWithEmailAndPassword(auth, email, password);
-    return { mode: 'firebase', email: cred.user?.email || email };
+    const em = cred.user?.email || email;
+    sessionStorage.setItem(ADMIN_EMAIL_KEY, em);
+    return { mode: 'firebase', email: em };
   }
 
   // 2) Local Vite admin endpoint fallback
@@ -174,7 +185,8 @@ export async function adminSignIn(email, password, supabase = null) {
     if (res.ok) {
       const data = await res.json();
       setAdminToken(data.token);
-      return { mode: 'local', email: data.email };
+      sessionStorage.setItem(ADMIN_EMAIL_KEY, data.email || email);
+      return { mode: 'local', email: data.email || email };
     }
     if (res.status === 401 && !supabase) {
       const err = await res.json();
@@ -195,6 +207,7 @@ export async function adminSignIn(email, password, supabase = null) {
 }
 
 export async function adminSignOut(supabase = null) {
+  sessionStorage.removeItem(ADMIN_EMAIL_KEY);
   if (isFirebaseConfigured && auth) {
     await signOut(auth);
   }
@@ -299,51 +312,61 @@ export async function fetchAllRegistrations(supabase = null) {
   return combined;
 }
 
-export async function updateRegistrationStatus(row, newStatus, supabase = null) {
+export function subscribeRegistrations(onUpdate) {
+  if (!isFirebaseConfigured || !db || !auth?.currentUser) return () => {};
+  const q = query(collection(db, 'registrations'), orderBy('created_at', 'desc'));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = [];
+      snap.forEach((docSnap) => {
+        list.push({ id: docSnap.id, ...docSnap.data(), _source: 'firebase' });
+      });
+      onUpdate(list);
+    },
+    (err) => {
+      console.warn('Firestore live listener error:', err);
+    }
+  );
+}
+
+export async function updateRegistrationFields(row, patch, supabase = null) {
+  const stamped = { ...patch, updated_at: new Date().toISOString() };
   if (row._source === 'firebase' && db) {
-    await updateDoc(doc(db, 'registrations', String(row.id)), {
-      payment_status: newStatus,
-      payment_method: newStatus === 'Cash' ? 'Cash' : newStatus === 'UPI' ? 'UPI' : row.payment_method || newStatus,
-      verified_at: newStatus === 'UPI' ? new Date().toISOString() : null,
-    });
+    await updateDoc(doc(db, 'registrations', String(row.id)), stamped);
     return;
   }
-
   if (row._source === 'supabase' && supabase) {
-    const { error } = await supabase
-      .from('paper_registrations')
-      .update({
-        payment_status: newStatus,
-        verified_at: newStatus === 'UPI' ? new Date().toISOString() : null,
-      })
-      .eq('id', row.id);
+    const { error } = await supabase.from('paper_registrations').update(stamped).eq('id', row.id);
     if (error) throw error;
     return;
   }
-
   const token = getAdminToken();
-  if (row._source === 'api' && token) {
-    const res = await fetch(`/api/registrations/${encodeURIComponent(row.id)}`, {
+  if (row._source === 'api' && token && patch.payment_status) {
+    await fetch(`/api/registrations/${encodeURIComponent(row.id)}`, {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-admin-token': token,
-      },
-      body: JSON.stringify({ payment_status: newStatus }),
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+      body: JSON.stringify(stamped),
     });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || 'Failed to update status');
-    }
   }
-
   const localRows = readLocalStore();
   const idx = localRows.findIndex((r) => String(r.id) === String(row.id) || r.registration_id === row.registration_id);
   if (idx !== -1) {
-    localRows[idx].payment_status = newStatus;
-    localRows[idx].verified_at = newStatus === 'UPI' ? new Date().toISOString() : null;
+    localRows[idx] = { ...localRows[idx], ...stamped };
     writeLocalStore(localRows);
   }
+}
+
+export async function updateRegistrationStatus(row, newStatus, supabase = null) {
+  return updateRegistrationFields(
+    row,
+    {
+      payment_status: newStatus,
+      payment_method: newStatus === 'Cash' ? 'Cash' : newStatus === 'UPI' ? 'UPI' : row.payment_method || newStatus,
+      verified_at: newStatus === 'UPI' ? new Date().toISOString() : null,
+    },
+    supabase
+  );
 }
 
 export async function removeRegistration(row, supabase = null) {

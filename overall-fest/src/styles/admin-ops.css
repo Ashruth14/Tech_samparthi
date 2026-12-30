@@ -1,0 +1,245 @@
+/* ==========================================================================
+   TECH SAMPRATHI 2K27 — ADMIN OPERATIONS COMMAND CENTER CSS
+   Role-based Head Admin vs. Isolated Event Coordinator UI
+   Harmonizes Neo-Brutalism 60/40 with crisp Linear/Vercel data precision.
+   ========================================================================== */
+
+.adm-role-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  margin-bottom: 18px;
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-sm);
+  background: var(--nb-yellow);
+  color: #0d0d0d;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adm-role-banner--coordinator {
+  background: var(--nb-cyan);
+}
+
+.adm-live-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #0d9f5f;
+  border: 1.5px solid #0d0d0d;
+  animation: admPulse 2s ease-in-out infinite;
+}
+
+@keyframes admPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.65; }
+}
+
+/* Revenue Telemetry Strip */
+.adm-revenue-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.adm-rev-card {
+  padding: 16px 20px;
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-sm);
+  background: var(--nb-white);
+  color: var(--nb-ink);
+}
+
+.adm-rev-card--upi {
+  background: #d9fbf4;
+  color: #0d0d0d;
+}
+.adm-rev-card--cash {
+  background: #fff3b0;
+  color: #0d0d0d;
+}
+
+.adm-rev-card small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.adm-rev-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 4px;
+}
+
+/* Event-Wise Breakdown Strip (Head Admin) */
+.adm-event-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.adm-event-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: var(--nb-border-sm);
+  border-radius: 999px;
+  background: var(--nb-white);
+  color: var(--nb-ink);
+  box-shadow: 2px 2px 0 #0d0d0d;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.adm-event-pill:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #0d0d0d;
+  background: var(--nb-yellow);
+  color: #0d0d0d;
+}
+
+.adm-event-pill.is-active {
+  background: #0d0d0d;
+  color: var(--nb-yellow);
+  border-color: #0d0d0d;
+}
+
+.adm-event-pill__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--nb-yellow);
+  color: #0d0d0d;
+  border: 1.5px solid #0d0d0d;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Check-In Toggle Button */
+.adm-checkin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 2px solid #0d0d0d;
+  background: var(--nb-white);
+  color: var(--nb-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.adm-checkin-btn.is-checked {
+  background: #38e4d3;
+  color: #0d0d0d;
+}
+
+/* Reject Fake Reason Modal */
+.adm-reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-reason-chip {
+  padding: 8px 14px;
+  border: 2px solid #0d0d0d;
+  border-radius: var(--nb-radius);
+  background: var(--nb-white);
+  color: #0d0d0d;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adm-reason-chip.is-selected {
+  background: #ff6b4a;
+  color: #0d0d0d;
+}
+
+/* Side-by-Side Duplicate Screenshot Comparison Modal */
+.adm-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.adm-compare-card {
+  border: 2px solid #0d0d0d;
+  border-radius: var(--nb-radius);
+  background: #ffffff;
+  color: #0d0d0d;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-compare-card__head {
+  padding: 10px 12px;
+  background: #fff3ef;
+  border-bottom: 2px solid #0d0d0d;
+  font-size: 12.5px;
+}
+
+.adm-compare-card__img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  background: #f6f4ef;
+  padding: 8px;
+}
+
+.adm-reject-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #b51f2a;
+  font-weight: 600;
+}
+
+.adm-actions-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+@media (max-width: 768px) {
+  .adm-revenue-grid {
+    grid-template-columns: 1fr;
+  }
+  .adm-role-banner {
+    font-size: 10.5px;
+  }
+}

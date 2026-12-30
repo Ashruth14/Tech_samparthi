@@ -1,10 +1,15 @@
-import { attachHoldToConfirm } from './micro-interactions.js';
+import { attachHoldToConfirm, showNbToast } from './micro-interactions.js';
+import { EVENTS, EVENT_KEYS } from './events.js';
+import { resolveAdminRole, rowMatchesEvent, EVENT_SLUG_LABELS } from './admin-roles.js';
 import {
   adminSignIn,
   adminSignOut,
   hasAdminSession,
+  getCurrentAdminEmail,
   fetchAllRegistrations,
+  subscribeRegistrations,
   updateRegistrationStatus,
+  updateRegistrationFields,
   removeRegistration,
 } from './portal-api.js';
 
@@ -16,6 +21,20 @@ const esc = (val) =>
     '"': '&quot;',
     "'": '&#39;',
   })[ch]);
+
+const normalizeStatus = (s) => {
+  if (s === 'Not Paid Yet' || s === 'Cash') return 'Cash';
+  if (s === 'Pending Verification' || s === 'Verified' || s === 'UPI') return 'UPI';
+  return s || 'Cash';
+};
+
+function getFeeForRow(row) {
+  const slug = row.event_slug || EVENT_KEYS.find((k) => EVENTS[k].name.toLowerCase() === String(row.event_name || '').toLowerCase());
+  const ev = slug ? EVENTS[slug] : null;
+  if (!ev) return 0;
+  if (row.amount) return Number(row.amount) || ev.amount;
+  return Number(ev.amount) || 0;
+}
 
 export function renderAdminShell({ mastheadHTML, footerHTML, subtitle }) {
   return `
@@ -45,7 +64,7 @@ export function renderAdminShell({ mastheadHTML, footerHTML, subtitle }) {
     ${footerHTML}
 
     <div id="proofLightbox" class="modal hidden" role="dialog" aria-modal="true" aria-label="Payment Screenshot Preview">
-      <div class="modal__box" style="width: min(680px, 100%);">
+      <div class="modal__box" style="width: min(700px, 100%);">
         <div class="modal__head">
           <div>
             <div class="card__tag" style="margin-bottom: 4px;">Submitted Screenshot</div>
@@ -120,6 +139,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-PP-0101',
+      event_slug: 'paper-presentation',
       event_name: 'Paper Presentation',
       team_name: 'Neural Pioneers',
       leader_name: 'Aarav Rao',
@@ -128,6 +148,7 @@ function buildDummyTestRows() {
       utr: '436578412903',
       payment_status: 'UPI',
       payment_method: 'UPI',
+      checked_in: true,
       proof_data_url: makeReceiptSvgDataUrl({ title: 'Paper Presentation', amount: 400, utr: '436578412903', payee: 'Rakam Sai Dhanush Kumar', color: '#0d7482' }),
       created_at: new Date(now - 60000 * 60).toISOString(),
     },
@@ -136,6 +157,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-CT-0102',
+      event_slug: 'cluetron',
       event_name: 'Cluetron',
       team_name: 'Cipher Guild',
       leader_name: 'Sana Fatima',
@@ -144,6 +166,7 @@ function buildDummyTestRows() {
       utr: '',
       payment_status: 'Cash',
       payment_method: 'Cash',
+      checked_in: false,
       proof_data_url: '',
       created_at: new Date(now - 60000 * 50).toISOString(),
     },
@@ -152,6 +175,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-AX-0103',
+      event_slug: 'app-expo',
       event_name: 'App Expo',
       team_name: 'Team Alpha',
       leader_name: 'Kiran Verma',
@@ -160,6 +184,7 @@ function buildDummyTestRows() {
       utr: '436512890123',
       payment_status: 'UPI',
       payment_method: 'UPI',
+      checked_in: false,
       proof_data_url: sharedProof,
       created_at: new Date(now - 60000 * 40).toISOString(),
     },
@@ -168,6 +193,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-AX-0104',
+      event_slug: 'app-expo',
       event_name: 'App Expo',
       team_name: 'Team Shadow',
       leader_name: 'Rohan Mehta',
@@ -176,6 +202,7 @@ function buildDummyTestRows() {
       utr: '436599887766',
       payment_status: 'UPI',
       payment_method: 'UPI',
+      checked_in: false,
       proof_data_url: sharedProof,
       created_at: new Date(now - 60000 * 35).toISOString(),
     },
@@ -184,6 +211,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-PC-0105',
+      event_slug: 'pro-champs',
       event_name: 'Pro Champs',
       team_name: 'Code Warriors',
       leader_name: 'Vikram Nair',
@@ -192,6 +220,7 @@ function buildDummyTestRows() {
       utr: '436500112233',
       payment_status: 'UPI',
       payment_method: 'UPI',
+      checked_in: false,
       proof_data_url: makeReceiptSvgDataUrl({ title: 'Pro Champs', amount: 150, utr: '436500112233', payee: 'Rakam Sai Dhanush Kumar', color: '#4c3e9e' }),
       created_at: new Date(now - 60000 * 30).toISOString(),
     },
@@ -200,6 +229,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-MF-0106',
+      event_slug: 'mind-freak',
       event_name: 'Mind Freak',
       team_name: 'Byte Ninjas',
       leader_name: 'Divya Shree',
@@ -208,6 +238,7 @@ function buildDummyTestRows() {
       utr: '436500112233',
       payment_status: 'UPI',
       payment_method: 'UPI',
+      checked_in: false,
       proof_data_url: makeReceiptSvgDataUrl({ title: 'Mind Freak', amount: 200, utr: '436500112233', payee: 'Rakam Sai Dhanush Kumar', color: '#b51f2a' }),
       created_at: new Date(now - 60000 * 20).toISOString(),
     },
@@ -216,6 +247,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-ES-0107',
+      event_slug: 'esports',
       event_name: 'Esports',
       team_name: 'Phantom Squad',
       leader_name: 'Arjun Reddy',
@@ -224,6 +256,7 @@ function buildDummyTestRows() {
       utr: '123456789012',
       payment_status: 'UPI',
       payment_method: 'UPI',
+      checked_in: false,
       proof_data_url: makeReceiptSvgDataUrl({ title: 'Esports', amount: 400, utr: '123456789012', payee: 'Rakam Sai Dhanush Kumar', color: '#9a6700' }),
       created_at: new Date(now - 60000 * 12).toISOString(),
     },
@@ -232,6 +265,7 @@ function buildDummyTestRows() {
       _isDummy: true,
       _source: 'dummy',
       registration_id: 'TEST-TN-0108',
+      event_slug: 'technova',
       event_name: 'Technova',
       team_name: 'Ghost Entry',
       leader_name: 'Fake Test User',
@@ -240,6 +274,7 @@ function buildDummyTestRows() {
       utr: '999999999999',
       payment_status: 'UPI',
       payment_method: 'UPI',
+      checked_in: false,
       proof_data_url: '',
       created_at: new Date(now - 60000 * 5).toISOString(),
     },
@@ -267,8 +302,8 @@ function detectDuplicates(rows) {
       if (!utrMap.has(cleanUtr)) utrMap.set(cleanUtr, []);
       utrMap.get(cleanUtr).push(r);
     }
-    const isUpi = r.payment_status === 'UPI' || r.payment_status === 'Pending Verification' || r.payment_status === 'Verified';
-    if (isUpi) {
+    const status = normalizeStatus(r.payment_status);
+    if (status === 'UPI') {
       const utrIssue = getUtrIssue(r.utr);
       if (utrIssue) addReason(r.id, `Fake/Invalid UTR: ${utrIssue}`, 'high');
       if (!r.proof_url && !r.proof_data_url && !r.proof_path) {
@@ -287,7 +322,7 @@ function detectDuplicates(rows) {
         flaggedProofIds.add(String(r.id));
         addReason(r.id, 'Same Screenshot Reused', 'high');
       });
-      groups.push({ type: 'Same Screenshot Reused', rows: list });
+      groups.push({ type: 'Same Screenshot Reused', kind: 'screenshot', rows: list });
     }
   }
   for (const [utr, list] of utrMap.entries()) {
@@ -296,17 +331,129 @@ function detectDuplicates(rows) {
         flaggedUtrIds.add(String(r.id));
         addReason(r.id, `Duplicate UTR (${utr})`, 'high');
       });
-      groups.push({ type: `Same UTR Reused (${utr})`, rows: list });
+      groups.push({ type: `Same UTR Reused (${utr})`, kind: 'utr', rows: list });
     }
   }
 
-  const suspiciousRows = rows.filter((r) => rowReasons.has(String(r.id)) && !flaggedProofIds.has(String(r.id)) && !flaggedUtrIds.has(String(r.id)));
+  const suspiciousRows = rows.filter(
+    (r) => rowReasons.has(String(r.id)) && !flaggedProofIds.has(String(r.id)) && !flaggedUtrIds.has(String(r.id))
+  );
   if (suspiciousRows.length) {
-    groups.push({ type: 'Suspicious / Fake UTR or Missing Proof', rows: suspiciousRows });
+    groups.push({ type: 'Suspicious / Fake UTR or Missing Proof', kind: 'utr', rows: suspiciousRows });
   }
 
   const allFlaggedIds = new Set([...rowReasons.keys()]);
   return { flaggedProofIds, flaggedUtrIds, allFlaggedIds, rowReasons, groups };
+}
+
+// Feature 1: Side-by-Side Duplicate Screenshot Comparison Modal
+function showSideBySideModal(group) {
+  document.getElementById('compareModal')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'compareModal';
+  backdrop.className = 'nb-modal-backdrop is-open';
+  backdrop.innerHTML = `
+    <div class="nb-modal" style="width: min(920px, 100%);" role="dialog" aria-modal="true" aria-label="Side-by-Side Payment Comparison">
+      <div class="nb-modal__head" style="background: #ff6b4a; color: #0d0d0d;">
+        <div>
+          <span class="event-card__track" style="background:#ffe600;">SIDE-BY-SIDE COMPARISON</span>
+          <h3 style="margin:6px 0 0;font-family:var(--font-display);font-size:22px;font-weight:700;">${esc(group.type)}</h3>
+        </div>
+        <button type="button" class="nb-modal__close" id="cmpCloseBtn" aria-label="Close comparison">✕</button>
+      </div>
+      <div class="nb-modal__body">
+        <div class="adm-compare-grid">
+          ${group.rows
+            .map((r) => {
+              const imgSrc = r.proof_url || r.proof_data_url || '';
+              return `
+                <article class="adm-compare-card">
+                  <div class="adm-compare-card__head">
+                    <strong>${esc(r.registration_id)}</strong> — ${esc(r.team_name || r.leader_name)}<br />
+                    <small>${esc(r.event_name || '')} · UTR: <code>${esc(r.utr || '—')}</code></small>
+                  </div>
+                  ${
+                    imgSrc
+                      ? `<img class="adm-compare-card__img" src="${imgSrc}" alt="Payment Proof for ${esc(r.registration_id)}" />`
+                      : `<div style="padding:48px 16px;text-align:center;color:#666;font-size:13px;">No screenshot uploaded</div>`
+                  }
+                </article>`;
+            })
+            .join('')}
+        </div>
+      </div>
+      <div class="nb-modal__foot">
+        <button type="button" class="btn btn--primary" id="cmpDoneBtn">Close Comparison</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+  const close = () => {
+    backdrop.classList.remove('is-open');
+    window.setTimeout(() => backdrop.remove(), 220);
+  };
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  backdrop.querySelector('#cmpCloseBtn')?.addEventListener('click', close);
+  backdrop.querySelector('#cmpDoneBtn')?.addEventListener('click', close);
+}
+
+// Feature 3: One-Click Reject Fake + Reason Modal
+function showRejectModal(row, onSubmit) {
+  document.getElementById('rejectModal')?.remove();
+  const presets = ['Fake UTR', 'Duplicate Screenshot', 'Wrong Amount', 'No Proof Attached'];
+  let selectedReason = presets[0];
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'rejectModal';
+  backdrop.className = 'nb-modal-backdrop is-open';
+  backdrop.innerHTML = `
+    <div class="nb-modal" role="dialog" aria-modal="true" aria-label="Reject Registration">
+      <div class="nb-modal__head" style="background: #ff6b4a; color: #0d0d0d;">
+        <div>
+          <span class="event-card__track" style="background:#ffffff;">REJECT ENTRY</span>
+          <h3 style="margin:6px 0 0;font-family:var(--font-display);font-size:22px;font-weight:700;">${esc(row.registration_id)} · ${esc(row.team_name || row.leader_name)}</h3>
+        </div>
+        <button type="button" class="nb-modal__close" id="rejCloseBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="nb-modal__body">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;text-transform:uppercase;">Select reason</div>
+        <div class="adm-reason-chips">
+          ${presets.map((p, i) => `<button type="button" class="adm-reason-chip${i === 0 ? ' is-selected' : ''}" data-reason="${esc(p)}">${esc(p)}</button>`).join('')}
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label class="field__label" for="rejCustomNote">Additional Note (Optional)</label>
+          <input id="rejCustomNote" placeholder="e.g. Verified bank statement — UTR not received" maxlength="160" />
+        </div>
+      </div>
+      <div class="nb-modal__foot">
+        <button type="button" class="btn btn--outline" id="rejCancelBtn">Cancel</button>
+        <button type="button" class="btn btn--primary" id="rejConfirmBtn" style="background:#ff6b4a!important;">Confirm Reject ✕</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+
+  backdrop.querySelectorAll('.adm-reason-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      backdrop.querySelectorAll('.adm-reason-chip').forEach((c) => c.classList.remove('is-selected'));
+      chip.classList.add('is-selected');
+      selectedReason = chip.dataset.reason || presets[0];
+    });
+  });
+
+  const close = () => {
+    backdrop.classList.remove('is-open');
+    window.setTimeout(() => backdrop.remove(), 220);
+  };
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  backdrop.querySelector('#rejCloseBtn')?.addEventListener('click', close);
+  backdrop.querySelector('#rejCancelBtn')?.addEventListener('click', close);
+  backdrop.querySelector('#rejConfirmBtn')?.addEventListener('click', () => {
+    const custom = backdrop.querySelector('#rejCustomNote')?.value.trim() || '';
+    const fullReason = custom ? `${selectedReason} — ${custom}` : selectedReason;
+    close();
+    if (onSubmit) onSubmit(fullReason);
+  });
 }
 
 function showDuplicatePopup(groups, onInspect) {
@@ -319,21 +466,23 @@ function showDuplicatePopup(groups, onInspect) {
       <div class="nb-modal__head" style="background: #ff6b4a; color: #0d0d0d;">
         <div>
           <span class="event-card__track" style="background:#ffe600;">⚠ FRAUD / DUPLICATE ALERT</span>
-          <h3 style="margin:6px 0 0;font-family:var(--font-display);font-size:24px;font-weight:700;">Duplicate Payment Proof Detected!</h3>
+          <h3 style="margin:6px 0 0;font-family:var(--font-display);font-size:24px;font-weight:700;">Suspicious Payment Activity!</h3>
         </div>
         <button type="button" class="nb-modal__close" id="dupModalClose" aria-label="Close alert">✕</button>
       </div>
       <div class="nb-modal__body">
         <p style="margin:0;font-size:14.5px;line-height:1.55;">
-          The system found <strong>${groups.length} duplicate match${groups.length > 1 ? 'es' : ''}</strong> where the
-          same UPI payment screenshot or transaction ID (UTR) was submitted more than once:
+          Detected <strong>${groups.length} flagged group${groups.length > 1 ? 's' : ''}</strong> involving reused screenshots, duplicate UTRs, or suspicious/fake transaction IDs:
         </p>
         <div style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;">
           ${groups
             .map(
-              (g) => `
+              (g, idx) => `
               <div class="dup-group-card">
-                <div class="dup-group-card__tag">${esc(g.type)} · ${g.rows.length} entries</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                  <div class="dup-group-card__tag" style="margin:0;">${esc(g.type)} · ${g.rows.length} entries</div>
+                  ${g.kind === 'screenshot' ? `<button type="button" class="btn btn--outline btn--sm" data-compare-idx="${idx}" style="padding:4px 10px;font-size:10px;">Compare Side-by-Side</button>` : ''}
+                </div>
                 ${g.rows
                   .map(
                     (r) => `
@@ -350,7 +499,7 @@ function showDuplicatePopup(groups, onInspect) {
       </div>
       <div class="nb-modal__foot">
         <button type="button" class="btn btn--outline" id="dupModalDismiss">Dismiss</button>
-        <button type="button" class="btn btn--primary" id="dupModalInspect">Show Only Duplicates ↗</button>
+        <button type="button" class="btn btn--primary" id="dupModalInspect">Show Only Flagged ↗</button>
       </div>
     </div>
   `;
@@ -359,6 +508,12 @@ function showDuplicatePopup(groups, onInspect) {
     backdrop.classList.remove('is-open');
     window.setTimeout(() => backdrop.remove(), 220);
   };
+  backdrop.querySelectorAll('[data-compare-idx]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const grp = groups[Number(b.dataset.compareIdx)];
+      if (grp) showSideBySideModal(grp);
+    });
+  });
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
   backdrop.querySelector('#dupModalClose')?.addEventListener('click', close);
   backdrop.querySelector('#dupModalDismiss')?.addEventListener('click', close);
@@ -368,43 +523,52 @@ function showDuplicatePopup(groups, onInspect) {
   });
 }
 
-export async function mountAdminPage({ supabase = null, showEventFilter = true, onBack }) {
+export async function mountAdminPage({ supabase = null, showEventFilter = true }) {
   const root = document.getElementById('adminRoot');
   if (!root) return;
 
   const lightbox = document.getElementById('proofLightbox');
   const lightboxBody = document.getElementById('proofModalBody');
   const lightboxTitle = document.getElementById('proofModalTitle');
-  document.getElementById('closeProofLightbox')?.addEventListener('click', () => {
-    lightbox?.classList.add('hidden');
-  });
-  lightbox?.addEventListener('click', (e) => {
-    if (e.target === lightbox) lightbox.classList.add('hidden');
-  });
+  document.getElementById('closeProofLightbox')?.addEventListener('click', () => lightbox?.classList.add('hidden'));
+  lightbox?.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.classList.add('hidden'); });
+
+  let unsubLive = () => {};
+  let dummyLoaded = false;
+  let dummyState = [];
+  let popupShownOnce = false;
+  let activeEventPill = '';
+  let onlyDuplicates = false;
+
+  const cleanupLive = () => {
+    unsubLive();
+    unsubLive = () => {};
+  };
 
   const showLogin = (errorMsg = '') => {
+    cleanupLive();
     root.innerHTML = `
       <div class="admin-login-card">
-        <div class="card__tag">Restricted Access · Admin Only</div>
-        <h1 class="section-title" style="font-size: clamp(26px, 3.5vw, 36px);">Administrator Login</h1>
+        <div class="card__tag">Restricted Access · Head &amp; Event Coordinators</div>
+        <h1 class="section-title" style="font-size: clamp(26px, 3.5vw, 36px);">Operations Login</h1>
         <p class="field__hint" style="margin: 10px 0 22px;">
-          Students do not need to log in to register. This page is strictly for authorized event
-          administrators to review registered participants, paid screenshots, and unpaid registrations.
+          Sign in with your <strong>Head Admin</strong> email to view all 8 events, or your
+          <strong>Event Coordinator</strong> email to access only your assigned event.
         </p>
 
         ${errorMsg ? `<div class="notice" style="margin-bottom: 18px; border-left-color: #b51f2a;">${esc(errorMsg)}</div>` : ''}
 
         <form id="adminLoginForm" class="form-grid">
           <div class="field field--full">
-            <label class="field__label" for="admEmail">Admin Email *</label>
-            <input id="admEmail" type="email" name="email" required autocomplete="username" placeholder="Enter admin email" />
+            <label class="field__label" for="admEmail">Email Address *</label>
+            <input id="admEmail" type="email" name="email" required autocomplete="username" placeholder="Enter admin or coordinator email" />
           </div>
           <div class="field field--full">
             <label class="field__label" for="admPass">Password *</label>
-            <input id="admPass" type="password" name="password" required autocomplete="current-password" placeholder="Enter admin password" />
+            <input id="admPass" type="password" name="password" required autocomplete="current-password" placeholder="Enter password" />
           </div>
           <div class="field field--full">
-            <button type="submit" class="btn btn--primary btn--lg" style="width: 100%;">Sign In to Admin Console ↗</button>
+            <button type="submit" class="btn btn--primary btn--lg" style="width: 100%;">Sign In to Console ↗</button>
           </div>
         </form>
       </div>
@@ -417,6 +581,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
       const password = String(fd.get('password') || '');
       try {
         await adminSignIn(email, password, supabase);
+        popupShownOnce = false;
         await showDashboard();
       } catch (err) {
         showLogin(err?.message || 'Invalid login credentials.');
@@ -424,32 +589,50 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
     });
   };
 
-  let dummyLoaded = false;
+  const renderDashboardFromRows = (allLiveRows) => {
+    const role = resolveAdminRole(getCurrentAdminEmail());
+    const isHead = role.role === 'head';
 
-  const showDashboard = async () => {
-    root.innerHTML = '<div class="card"><p>Loading participant &amp; payment records…</p></div>';
-    const liveRows = await fetchAllRegistrations(supabase);
-    const rows = dummyLoaded ? [...buildDummyTestRows(), ...liveRows] : liveRows;
+    // Combine optional dummy rows (in-memory only) with real rows
+    const combined = dummyLoaded ? [...dummyState, ...allLiveRows] : allLiveRows;
 
-    const normalizeStatus = (s) => {
-      if (s === 'Not Paid Yet' || s === 'Cash') return 'Cash';
-      if (s === 'Pending Verification' || s === 'Verified' || s === 'UPI') return 'UPI';
-      return s || 'Cash';
-    };
+    // STRICT ROLE ISOLATION: Coordinators see ONLY their assigned event!
+    const rows = isHead ? combined : combined.filter((r) => rowMatchesEvent(r, role.eventSlug));
 
     const totalCount = rows.length;
-    const upiCount = rows.filter((r) => normalizeStatus(r.payment_status) === 'UPI').length;
-    const cashCount = rows.filter((r) => normalizeStatus(r.payment_status) === 'Cash').length;
+    const upiRows = rows.filter((r) => normalizeStatus(r.payment_status) === 'UPI');
+    const cashRows = rows.filter((r) => normalizeStatus(r.payment_status) === 'Cash');
+    const checkedInCount = rows.filter((r) => r.checked_in).length;
+
+    const totalExpectedRev = rows.filter((r) => normalizeStatus(r.payment_status) !== 'Rejected').reduce((s, r) => s + getFeeForRow(r), 0);
+    const upiRev = upiRows.reduce((s, r) => s + getFeeForRow(r), 0);
+    const cashRev = cashRows.reduce((s, r) => s + getFeeForRow(r), 0);
+
+    const dupInfo = detectDuplicates(rows);
+    const eventCounts = EVENT_KEYS.map((slug) => ({
+      slug,
+      name: EVENT_SLUG_LABELS[slug],
+      count: rows.filter((r) => rowMatchesEvent(r, slug)).length,
+    }));
 
     const eventNames = [...new Set(rows.map((r) => r.event_name || 'Paper Presentation'))];
-    const dupInfo = detectDuplicates(rows);
-    let onlyDuplicates = false;
 
     root.innerHTML = `
+      <div class="adm-role-banner${isHead ? '' : ' adm-role-banner--coordinator'}">
+        <span>
+          <span class="adm-live-dot"></span>
+          ${isHead ? 'HEAD ADMINISTRATOR · ALL 08 EVENTS' : `EVENT COORDINATOR · ${esc(role.eventName.toUpperCase())} ONLY`}
+          ${role.email ? ` &nbsp;(${esc(role.email)})` : ''}
+        </span>
+        <span>LIVE SYNC ACTIVE</span>
+      </div>
+
       <div class="admin-dash-head">
         <div>
-          <div class="card__tag">Admin Operations Console</div>
-          <h1 class="section-title" style="font-size: clamp(28px, 4vw, 44px);">Registrations &amp; Payments</h1>
+          <div class="card__tag">${isHead ? 'Overall Command Center' : `${esc(role.eventName)} Desk`}</div>
+          <h1 class="section-title" style="font-size: clamp(28px, 4vw, 44px);">
+            ${isHead ? 'All Registrations &amp; Fraud Radar' : `${esc(role.eventName)} Registrations`}
+          </h1>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 10px;">
           <button type="button" class="btn btn--outline btn--sm" id="adminDummyBtn">${dummyLoaded ? 'Clear Test Data' : 'Load Test Data (8)'}</button>
@@ -463,12 +646,12 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
         dupInfo.groups.length
           ? `<div class="dup-banner" role="alert">
               <div>
-                <strong>⚠ ${dupInfo.allFlaggedIds.size} Duplicate-Flagged Registration${dupInfo.allFlaggedIds.size > 1 ? 's' : ''} Found</strong>
-                <p style="margin:2px 0 0;font-size:13px;">${dupInfo.groups.length} matching screenshot/UTR group${dupInfo.groups.length > 1 ? 's' : ''} detected. Review before marking Paid.</p>
+                <strong>⚠ ${dupInfo.allFlaggedIds.size} Flagged Registration${dupInfo.allFlaggedIds.size > 1 ? 's' : ''} (${dupInfo.groups.length} Issue Group${dupInfo.groups.length > 1 ? 's' : ''})</strong>
+                <p style="margin:2px 0 0;font-size:13px;">Duplicate screenshots, reused UTRs, or fake/invalid UTR formats detected.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn--outline btn--sm" id="dupFilterToggleBtn">Show Only Duplicates</button>
-                <button type="button" class="btn btn--primary btn--sm" id="dupOpenModalBtn">View Alert Pop-Up</button>
+                <button type="button" class="btn btn--outline btn--sm" id="dupFilterToggleBtn">${onlyDuplicates ? 'Show All Entries' : 'Show Only Flagged'}</button>
+                <button type="button" class="btn btn--primary btn--sm" id="dupOpenModalBtn">View &amp; Compare</button>
               </div>
             </div>`
           : ''
@@ -476,36 +659,70 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
 
       <div class="admin-kpis">
         <div class="card">
-          <div class="card__tag">Total Registered</div>
+          <div class="card__tag">${isHead ? 'Total Registered' : 'Event Entries'}</div>
           <div class="card__big">${totalCount}</div>
-          <p class="field__hint" style="margin:0;">All registered teams &amp; solo entrants</p>
+          <p class="field__hint" style="margin:0;">${isHead ? 'Across all 8 arenas' : `Only for ${esc(role.eventName)}`}</p>
         </div>
         <div class="card">
           <div class="card__tag">UPI Payments</div>
-          <div class="card__big" style="color: #0d4b2d;">${upiCount}</div>
-          <p class="field__hint" style="margin:0;">Registered with UPI screenshot</p>
+          <div class="card__big" style="color: #0d4b2d;">${upiRows.length}</div>
+          <p class="field__hint" style="margin:0;">Checked In: <strong>${checkedInCount}</strong> / ${totalCount}</p>
         </div>
         <div class="card">
-          <div class="card__tag">Cash</div>
-          <div class="card__big" style="color: #9a6700;">${cashCount}</div>
-          <p class="field__hint" style="margin:0;">Cash payment at registration desk</p>
+          <div class="card__tag">Cash (On Desk)</div>
+          <div class="card__big" style="color: #9a6700;">${cashRows.length}</div>
+          <p class="field__hint" style="margin:0;">Collect at registration desk</p>
         </div>
         <div class="card">
-          <div class="card__tag">Duplicates</div>
+          <div class="card__tag">Flagged / Fake</div>
           <div class="card__big" style="color: ${dupInfo.allFlaggedIds.size ? '#b51f2a' : '#0d4b2d'};">${dupInfo.allFlaggedIds.size}</div>
-          <p class="field__hint" style="margin:0;">Flagged screenshot or UTR matches</p>
+          <p class="field__hint" style="margin:0;">Duplicate img, UTR or invalid</p>
         </div>
       </div>
+
+      <!-- Feature 2: Real-Time Revenue Breakdown -->
+      <div class="adm-revenue-grid">
+        <div class="adm-rev-card">
+          <small>Total Expected Revenue</small>
+          <strong>₹${totalExpectedRev.toLocaleString('en-IN')}</strong>
+        </div>
+        <div class="adm-rev-card adm-rev-card--upi">
+          <small>UPI Collected</small>
+          <strong>₹${upiRev.toLocaleString('en-IN')}</strong>
+        </div>
+        <div class="adm-rev-card adm-rev-card--cash">
+          <small>Cash to Collect (Desk)</small>
+          <strong>₹${cashRev.toLocaleString('en-IN')}</strong>
+        </div>
+      </div>
+
+      <!-- Feature 5: Clickable Event-Wise Count Breakdown Bar (Head Admin Only) -->
+      ${
+        isHead
+          ? `<div class="adm-event-strip" role="tablist" aria-label="Filter by Event">
+              <button type="button" class="adm-event-pill${!activeEventPill ? ' is-active' : ''}" data-event-pill="">
+                <span>All Events</span><span class="adm-event-pill__count">${totalCount}</span>
+              </button>
+              ${eventCounts
+                .map(
+                  (ec) => `
+                  <button type="button" class="adm-event-pill${activeEventPill === ec.slug ? ' is-active' : ''}" data-event-pill="${esc(ec.slug)}">
+                    <span>${esc(ec.name)}</span><span class="adm-event-pill__count">${ec.count}</span>
+                  </button>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
 
       <div class="admin-toolbar">
         <input id="adminSearch" placeholder="Search Reg ID, team, leader, college, UTR…" style="flex: 1; min-width: 220px;" />
         ${
-          showEventFilter
-            ? `
-          <select id="adminEventFilter">
-            <option value="">All Events (${totalCount})</option>
-            ${eventNames.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
-          </select>`
+          isHead && showEventFilter
+            ? `<select id="adminEventFilter">
+                <option value="">All Events (${totalCount})</option>
+                ${eventNames.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+              </select>`
             : ''
         }
         <select id="adminStatusFilter">
@@ -523,13 +740,13 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
           <thead>
             <tr>
               <th>Reg ID</th>
-              <th>Event</th>
+              ${isHead ? '<th>Event</th>' : ''}
               <th>Team / Entry</th>
               <th>Leader</th>
-              <th>College</th>
               <th>UTR</th>
-              <th>Screenshot</th>
-              <th>Payment Status</th>
+              <th>Proof</th>
+              <th>Status</th>
+              <th>Check-In</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -537,6 +754,31 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
         </table>
       </div>
     `;
+
+    const bindHoldButtons = () => {
+      root.querySelectorAll('[data-delete-id]').forEach((delBtn) => {
+        attachHoldToConfirm(delBtn, {
+          duration: 900,
+          onConfirm: async () => {
+            const row = rows.find((r) => String(r.id) === delBtn.dataset.deleteId);
+            if (!row) return;
+            if (row._isDummy) {
+              dummyState = dummyState.filter((d) => String(d.id) !== String(row.id));
+              showNbToast('Removed test entry');
+              renderDashboardFromRows(allLiveRows);
+              return;
+            }
+            try {
+              await removeRegistration(row, supabase);
+              showNbToast('Registration deleted');
+              if (!unsubLive) await showDashboard();
+            } catch (err) {
+              alert(err?.message || 'Could not delete registration.');
+            }
+          },
+        });
+      });
+    };
 
     const renderRows = () => {
       const q = (document.getElementById('adminSearch')?.value || '').toLowerCase();
@@ -546,6 +788,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
       const filtered = rows.filter((r) => {
         const evName = r.event_name || 'Paper Presentation';
         if (onlyDuplicates && !dupInfo.allFlaggedIds.has(String(r.id))) return false;
+        if (activeEventPill && !rowMatchesEvent(r, activeEventPill)) return false;
         if (evFilter && evName !== evFilter) return false;
         if (stFilter && normalizeStatus(r.payment_status) !== stFilter) return false;
         if (q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
@@ -553,14 +796,9 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
       });
 
       const tbody = document.getElementById('adminTableBody');
+      const colSpan = isHead ? 9 : 8;
       if (!filtered.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="9" style="text-align: center; padding: 28px; color: var(--ink-muted);">
-              No matching registrations yet.
-            </td>
-          </tr>
-        `;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align: center; padding: 28px; color: var(--ink-muted);">No matching registrations yet.</td></tr>`;
         return;
       }
 
@@ -575,8 +813,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
                 : 'status-pill status-pill--unpaid';
           const hasProof = Boolean(r.proof_url || r.proof_data_url || r.proof_path);
           const reasons = dupInfo.rowReasons.get(String(r.id)) || [];
-          const isFlagged = reasons.length > 0;
-          const dupRowCls = isFlagged ? ' class="is-duplicate-row"' : '';
+          const dupRowCls = reasons.length ? ' class="is-duplicate-row"' : '';
           const dupBadges = reasons
             .map((item) => {
               const cls = item.label.includes('UTR')
@@ -592,77 +829,110 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
           return `
             <tr${dupRowCls}>
               <td><strong>${esc(r.registration_id)}</strong>${dummyTag || dupBadges ? `<div class="dup-badge-wrap">${dummyTag}${dupBadges}</div>` : ''}</td>
-              <td>${esc(r.event_name || 'Paper Presentation')}</td>
-              <td>${esc(r.team_name || r.leader_name)}</td>
+              ${isHead ? `<td>${esc(r.event_name || 'Paper Presentation')}</td>` : ''}
+              <td>${esc(r.team_name || r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.college)}</small></td>
               <td>${esc(r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.leader_mobile)}</small></td>
-              <td>${esc(r.college)}</td>
               <td><code>${esc(r.utr || '—')}</code></td>
               <td>
                 ${
                   hasProof
-                    ? `<button type="button" class="btn btn--outline btn--sm" data-proof-id="${esc(r.id)}">View Proof</button>`
-                    : `<span style="color: var(--ink-muted); font-size: 12px;">No proof</span>`
+                    ? `<button type="button" class="btn btn--outline btn--sm" data-proof-id="${esc(r.id)}">View</button>`
+                    : `<span style="color: var(--ink-muted); font-size: 12px;">—</span>`
                 }
               </td>
-              <td><span class="${pillCls}">${esc(displayStatus)}</span></td>
               <td>
-                <button type="button" class="btn btn--outline btn--sm" data-details-id="${esc(r.id)}">Details</button>
-                <button type="button" class="btn btn--primary btn--sm" data-status="UPI" data-row-id="${esc(r.id)}">Mark UPI</button>
-                <button type="button" class="btn btn--outline btn--sm" data-status="Cash" data-row-id="${esc(r.id)}">Cash</button>
-                <button type="button" class="btn btn--outline btn--sm" data-delete-id="${esc(r.id)}">Delete</button>
+                <span class="${pillCls}">${esc(displayStatus)}</span>
+                ${r.rejection_reason ? `<span class="adm-reject-note">${esc(r.rejection_reason)}</span>` : ''}
+              </td>
+              <td>
+                <button type="button" class="adm-checkin-btn${r.checked_in ? ' is-checked' : ''}" data-checkin-id="${esc(r.id)}">
+                  ${r.checked_in ? '✓ In' : 'Check In'}
+                </button>
+              </td>
+              <td>
+                <div class="adm-actions-wrap">
+                  <button type="button" class="btn btn--outline btn--sm" data-details-id="${esc(r.id)}">Details</button>
+                  <button type="button" class="btn btn--primary btn--sm" data-status="UPI" data-row-id="${esc(r.id)}">UPI</button>
+                  <button type="button" class="btn btn--outline btn--sm" data-status="Cash" data-row-id="${esc(r.id)}">Cash</button>
+                  <button type="button" class="btn btn--outline btn--sm" data-reject-id="${esc(r.id)}">Reject</button>
+                  <button type="button" class="btn btn--outline btn--sm" data-delete-id="${esc(r.id)}">Delete</button>
+                </div>
               </td>
             </tr>
           `;
         })
         .join('');
+
+      window.requestAnimationFrame(bindHoldButtons);
     };
 
     renderRows();
+
     document.getElementById('adminSearch')?.addEventListener('input', renderRows);
-    document.getElementById('adminEventFilter')?.addEventListener('change', renderRows);
+    document.getElementById('adminEventFilter')?.addEventListener('change', () => {
+      activeEventPill = '';
+      renderRows();
+    });
     document.getElementById('adminStatusFilter')?.addEventListener('change', renderRows);
+
+    root.querySelectorAll('[data-event-pill]').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        activeEventPill = pill.dataset.eventPill || '';
+        root.querySelectorAll('[data-event-pill]').forEach((p) => p.classList.remove('is-active'));
+        pill.classList.add('is-active');
+        const sel = document.getElementById('adminEventFilter');
+        if (sel) sel.value = '';
+        renderRows();
+      });
+    });
 
     document.getElementById('adminDummyBtn')?.addEventListener('click', () => {
       dummyLoaded = !dummyLoaded;
-      showDashboard();
+      if (dummyLoaded) dummyState = buildDummyTestRows();
+      popupShownOnce = false;
+      renderDashboardFromRows(allLiveRows);
     });
-    document.getElementById('adminRefreshBtn')?.addEventListener('click', showDashboard);
 
+    document.getElementById('adminRefreshBtn')?.addEventListener('click', showDashboard);
     document.getElementById('adminLogoutBtn')?.addEventListener('click', async () => {
+      cleanupLive();
       await adminSignOut(supabase);
       showLogin();
     });
 
+    document.getElementById('dupFilterToggleBtn')?.addEventListener('click', () => {
+      onlyDuplicates = !onlyDuplicates;
+      const btn = document.getElementById('dupFilterToggleBtn');
+      if (btn) btn.textContent = onlyDuplicates ? 'Show All Entries' : 'Show Only Flagged';
+      renderRows();
+    });
+
+    document.getElementById('dupOpenModalBtn')?.addEventListener('click', () => {
+      showDuplicatePopup(dupInfo.groups, () => {
+        onlyDuplicates = true;
+        renderRows();
+      });
+    });
+
+    if (dupInfo.groups.length && !popupShownOnce) {
+      popupShownOnce = true;
+      showDuplicatePopup(dupInfo.groups, () => {
+        onlyDuplicates = true;
+        const btn = document.getElementById('dupFilterToggleBtn');
+        if (btn) btn.textContent = 'Show All Entries';
+        renderRows();
+      });
+    }
+
     document.getElementById('adminCsvBtn')?.addEventListener('click', () => {
-      const cols = [
-        'registration_id',
-        'event_name',
-        'entry_type',
-        'team_name',
-        'college',
-        'leader_name',
-        'leader_roll',
-        'leader_department',
-        'leader_year',
-        'leader_mobile',
-        'leader_email',
-        'member2_name',
-        'member2_roll',
-        'member2_college',
-        'member3_name',
-        'member4_name',
-        'utr',
-        'payment_status',
-        'created_at',
-        'verified_at',
-      ];
+      const headers = ['registration_id', 'event_name', 'team_name', 'leader_name', 'leader_mobile', 'college', 'utr', 'payment_status', 'rejection_reason', 'checked_in', 'created_at'];
       const csv = [
-        cols.join(','),
-        ...rows.map((r) => cols.map((c) => `"${String(r[c] ?? '').replaceAll('"', '""')}"`).join(',')),
+        headers.join(','),
+        ...rows.map((r) => headers.map((h) => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(',')),
       ].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = 'tech-samprathi-2k27-registrations.csv';
+      a.download = `tech-samprathi-2k27-${isHead ? 'all-events' : role.eventSlug}.csv`;
       a.click();
       URL.revokeObjectURL(a.href);
     });
@@ -673,121 +943,137 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
 
       if (btn.dataset.detailsId) {
         const row = rows.find((r) => String(r.id) === btn.dataset.detailsId);
+        if (!row) return;
+        const reasons = dupInfo.rowReasons.get(String(row.id)) || [];
         const panel = document.getElementById('adminDetailPanel');
-        if (row && panel) {
-          panel.classList.remove('hidden');
-          const members = [2, 3, 4]
-            .map((m) => {
-              const name = row[`member${m}_name`];
-              if (!name) return '';
-              return `<p class="field__hint" style="margin:4px 0;"><strong>Member ${m}:</strong> ${esc(name)} · ${esc(row[`member${m}_roll`] || '')} · ${esc(row[`member${m}_college`] || '')} · ${esc(row[`member${m}_mobile`] || '')}</p>`;
-            })
-            .join('');
-          panel.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <strong>${esc(row.registration_id)} · ${esc(row.event_name || 'Paper Presentation')} · ${esc(row.team_name || row.leader_name)}</strong>
-              <button type="button" class="btn btn--outline btn--sm" id="hideDetailBtn">Hide</button>
+        panel.classList.remove('hidden');
+        panel.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+            <div>
+              <div class="card__tag">${esc(row.event_name || 'Event')}</div>
+              <h3 class="card__title" style="margin:4px 0 0;">${esc(row.registration_id)} — ${esc(row.team_name || row.leader_name)}</h3>
             </div>
-            <p class="field__hint" style="margin:4px 0;"><strong>Entry Type:</strong> ${esc(row.entry_type || 'Standard')} · <strong>College:</strong> ${esc(row.college)}</p>
-            <p class="field__hint" style="margin:4px 0;"><strong>Leader:</strong> ${esc(row.leader_name)} · ${esc(row.leader_roll)} · ${esc(row.leader_department)} · ${esc(row.leader_year)} · ${esc(row.leader_mobile)} · ${esc(row.leader_email)}</p>
-            ${members}
-            <p class="field__hint" style="margin:4px 0;"><strong>UTR:</strong> ${esc(row.utr || 'Not provided yet')} · <strong>Status:</strong> ${esc(row.payment_status)} · <strong>Submitted:</strong> ${esc(new Date(row.created_at).toLocaleString())}</p>
-          `;
-          document.getElementById('hideDetailBtn')?.addEventListener('click', () => panel.classList.add('hidden'));
-        }
+            <button type="button" class="btn btn--outline btn--sm" id="closeDetailBtn">Close</button>
+          </div>
+          ${reasons.length ? `<div class="notice" style="margin-bottom:12px;background:#fff3ef;border-color:#ff6b4a;"><strong>⚠ Flagged Issues:</strong> ${reasons.map((x) => esc(x.label)).join(' · ')}</div>` : ''}
+          ${row.rejection_reason ? `<div class="notice" style="margin-bottom:12px;"><strong>Rejection Reason:</strong> ${esc(row.rejection_reason)}</div>` : ''}
+          <div class="two-col" style="font-size:14px;">
+            <div>
+              <p><strong>Leader:</strong> ${esc(row.leader_name)} (${esc(row.leader_roll || '—')})</p>
+              <p><strong>Dept / Year:</strong> ${esc(row.leader_department || '—')} · ${esc(row.leader_year || '—')}</p>
+              <p><strong>Mobile:</strong> ${esc(row.leader_mobile)}</p>
+              <p><strong>Email:</strong> ${esc(row.leader_email || '—')}</p>
+            </div>
+            <div>
+              <p><strong>College:</strong> ${esc(row.college)}</p>
+              <p><strong>UTR:</strong> <code>${esc(row.utr || '—')}</code></p>
+              <p><strong>Payment Mode:</strong> ${esc(normalizeStatus(row.payment_status))}</p>
+              <p><strong>Checked In:</strong> ${row.checked_in ? 'Yes ✓' : 'No'}</p>
+              <p><strong>Submitted:</strong> ${new Date(row.created_at).toLocaleString()}</p>
+            </div>
+          </div>
+        `;
+        panel.querySelector('#closeDetailBtn')?.addEventListener('click', () => panel.classList.add('hidden'));
       }
 
       if (btn.dataset.proofId) {
         const row = rows.find((r) => String(r.id) === btn.dataset.proofId);
         if (!row) return;
-        lightboxTitle.textContent = `${row.registration_id} · ${row.team_name || row.leader_name}`;
+        lightboxTitle.textContent = `${row.registration_id} — ${row.team_name || row.leader_name}`;
         if (row.proof_url) {
-          if (row.proof_url.toLowerCase().includes('.pdf')) {
-            lightboxBody.innerHTML = `<iframe src="${row.proof_url}" style="width:100%;height:70vh;border:0;"></iframe>`;
-          } else {
-            lightboxBody.innerHTML = `<img class="proof-lightbox-img" src="${row.proof_url}" alt="Payment Proof Screenshot" /><p class="field__hint" style="margin-top:10px;"><a href="${row.proof_url}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Open original file ↗</a></p>`;
-          }
+          lightboxBody.innerHTML = row.proof_url.toLowerCase().includes('.pdf')
+            ? `<iframe src="${row.proof_url}" style="width:100%;height:70vh;border:0;"></iframe>`
+            : `<img class="proof-lightbox-img" src="${row.proof_url}" alt="Payment Proof" /><p class="field__hint" style="margin-top:10px;"><a href="${row.proof_url}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Open original ↗</a></p>`;
           lightbox.classList.remove('hidden');
         } else if (row.proof_data_url) {
-          if (row.proof_data_url.startsWith('data:application/pdf')) {
-            lightboxBody.innerHTML = `<iframe src="${row.proof_data_url}" style="width:100%;height:70vh;border:0;"></iframe>`;
-          } else {
-            lightboxBody.innerHTML = `<img class="proof-lightbox-img" src="${row.proof_data_url}" alt="Payment Proof Screenshot" />`;
-          }
+          lightboxBody.innerHTML = row.proof_data_url.startsWith('data:application/pdf')
+            ? `<iframe src="${row.proof_data_url}" style="width:100%;height:70vh;border:0;"></iframe>`
+            : `<img class="proof-lightbox-img" src="${row.proof_data_url}" alt="Payment Proof" />`;
           lightbox.classList.remove('hidden');
         } else if (row.proof_path && supabase) {
           const { data, error } = await supabase.storage.from('payment-proofs').createSignedUrl(row.proof_path, 120);
-          if (error) {
-            alert(error.message);
-          } else {
-            lightboxBody.innerHTML = `<img class="proof-lightbox-img" src="${data.signedUrl}" alt="Payment Proof Screenshot" /><p class="field__hint" style="margin-top:10px;"><a href="${data.signedUrl}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Open original file ↗</a></p>`;
+          if (error) alert(error.message);
+          else {
+            lightboxBody.innerHTML = `<img class="proof-lightbox-img" src="${data.signedUrl}" alt="Payment Proof" />`;
             lightbox.classList.remove('hidden');
           }
         }
+      }
+
+      if (btn.dataset.checkinId) {
+        const row = rows.find((r) => String(r.id) === btn.dataset.checkinId);
+        if (!row) return;
+        const nextVal = !row.checked_in;
+        if (row._isDummy) {
+          row.checked_in = nextVal;
+          showNbToast(nextVal ? `${row.registration_id} checked in ✓` : `Check-in undone`);
+          renderDashboardFromRows(allLiveRows);
+          return;
+        }
+        try {
+          await updateRegistrationFields(row, { checked_in: nextVal, checked_in_at: nextVal ? new Date().toISOString() : null }, supabase);
+          showNbToast(nextVal ? `${row.registration_id} checked in ✓` : `Check-in undone`);
+        } catch (err) {
+          alert(err?.message || 'Could not update check-in.');
+        }
+      }
+
+      if (btn.dataset.rejectId) {
+        const row = rows.find((r) => String(r.id) === btn.dataset.rejectId);
+        if (!row) return;
+        showRejectModal(row, async (reason) => {
+          if (row._isDummy) {
+            row.payment_status = 'Rejected';
+            row.rejection_reason = reason;
+            showNbToast(`Marked ${row.registration_id} Rejected`);
+            renderDashboardFromRows(allLiveRows);
+            return;
+          }
+          try {
+            await updateRegistrationFields(row, { payment_status: 'Rejected', rejection_reason: reason }, supabase);
+            showNbToast(`Rejected ${row.registration_id}`);
+          } catch (err) {
+            alert(err?.message || 'Could not reject entry.');
+          }
+        });
       }
 
       if (btn.dataset.status) {
         const row = rows.find((r) => String(r.id) === btn.dataset.rowId);
         if (!row) return;
         if (row._isDummy) {
-          alert('This is a simulated [TEST] entry. Click "Clear Test Data" to remove test rows.');
+          row.payment_status = btn.dataset.status;
+          row.rejection_reason = '';
+          showNbToast(`Updated ${row.registration_id} → ${btn.dataset.status}`);
+          renderDashboardFromRows(allLiveRows);
           return;
         }
         try {
           await updateRegistrationStatus(row, btn.dataset.status, supabase);
-          await showDashboard();
+          showNbToast(`Updated → ${btn.dataset.status}`);
         } catch (err) {
           alert(err?.message || 'Could not update status.');
         }
       }
-
-      if (btn.dataset.deleteId) {
-        return; // handled by hold-to-confirm below
-      }
     });
+  };
 
-      const bindHoldButtons = () => {
-        root.querySelectorAll('[data-delete-id]').forEach((delBtn) => {
-          attachHoldToConfirm(delBtn, {
-            duration: 900,
-            onConfirm: async () => {
-              const row = rows.find((r) => String(r.id) === delBtn.dataset.deleteId);
-              if (!row) return;
-              if (row._isDummy) {
-                alert('This is a simulated [TEST] entry. Click "Clear Test Data" to remove all test rows.');
-                return;
-              }
-              try {
-                await removeRegistration(row, supabase);
-                await showDashboard();
-              } catch (err) {
-                alert(err?.message || 'Could not delete registration.');
-              }
-            },
-          });
-        });
-      };
+  const showDashboard = async () => {
+    cleanupLive();
+    root.innerHTML = '<div class="card"><p>Loading operations console…</p></div>';
+    const initialRows = await fetchAllRegistrations(supabase);
+    renderDashboardFromRows(initialRows);
 
-      const prevRenderRows = renderRows;
-      // bind hold buttons after initial render
-      window.requestAnimationFrame(bindHoldButtons);
-
-      const dupFilterBtn = document.getElementById('dupFilterToggleBtn');
-      const dupOpenBtn = document.getElementById('dupOpenModalBtn');
-      const toggleDupFilter = (forceOn = null) => {
-        onlyDuplicates = forceOn !== null ? forceOn : !onlyDuplicates;
-        if (dupFilterBtn) {
-          dupFilterBtn.textContent = onlyDuplicates ? 'Show All Registrations' : 'Show Only Duplicates';
-        }
-        renderRows();
-        bindHoldButtons();
-      };
-      dupFilterBtn?.addEventListener('click', () => toggleDupFilter());
-      dupOpenBtn?.addEventListener('click', () => showDuplicatePopup(dupInfo.groups, () => toggleDupFilter(true)));
-
-      if (dupInfo.groups.length) {
-        showDuplicatePopup(dupInfo.groups, () => toggleDupFilter(true));
+    // Feature 4: Real-Time Auto-Sync via Firestore onSnapshot
+    let prevCount = initialRows.length;
+    unsubLive = subscribeRegistrations((liveList) => {
+      if (liveList.length > prevCount) {
+        const newest = liveList[0];
+        if (newest) showNbToast(`New Registration: ${newest.registration_id}`);
       }
+      prevCount = liveList.length;
+      renderDashboardFromRows(liveList);
+    });
   };
 
   if (await hasAdminSession(supabase)) {
@@ -795,6 +1081,4 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
   } else {
     showLogin();
   }
-
-  if (onBack) onBack();
 }

@@ -56,3 +56,37 @@ Add these 6 variables in Vercel and click **Redeploy**:
 - `VITE_FIREBASE_STORAGE_BUCKET`
 - `VITE_FIREBASE_MESSAGING_SENDER_ID`
 - `VITE_FIREBASE_APP_ID`
+
+## 5. Strict Role-Based Security Rules (Head Admin + 8 Event Coordinators)
+Once you add the 8 coordinator accounts in **Firebase Authentication → Users**, replace your Firestore Rules with this so **one coordinator can never read another coordinator's event even from browser DevTools**:
+
+```js
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isHeadAdmin() {
+      return request.auth != null &&
+        request.auth.token.email in ['strawberry106@gmail.com', 'admin@nnrg.edu.in'];
+    }
+    function coordinatorEvent() {
+      return {
+        'paper@nnrg.edu.in': 'paper-presentation',
+        'prochamps@nnrg.edu.in': 'pro-champs',
+        'appexpo@nnrg.edu.in': 'app-expo',
+        'mindfreak@nnrg.edu.in': 'mind-freak',
+        'esports@nnrg.edu.in': 'esports',
+        'technova@nnrg.edu.in': 'technova',
+        'techtrio@nnrg.edu.in': 'tech-trio',
+        'cluetron@nnrg.edu.in': 'cluetron'
+      }[request.auth.token.email];
+    }
+    match /registrations/{regId} {
+      allow create: if true;
+      allow read, update, delete: if isHeadAdmin();
+      allow read, update: if request.auth != null
+        && resource.data.event_slug == coordinatorEvent();
+    }
+  }
+}
+```
+*(Update the email addresses in both `overall-fest/src/admin-roles.js` and the rules above whenever you provide your final 8 coordinator emails.)*
