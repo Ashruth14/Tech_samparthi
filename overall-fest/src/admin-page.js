@@ -74,9 +74,187 @@ function fingerprintDataUrl(str) {
   return `${str.length}-${(h2 >>> 0).toString(16)}${(h1 >>> 0).toString(16)}`;
 }
 
+// Detects suspicious / fake UPI UTR formats (NPCI standard UTR is 12 digits)
+function getUtrIssue(utr) {
+  const clean = String(utr || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!clean) return 'Missing UTR';
+  if (!/^\d{12}$/.test(clean)) return `Invalid Format (${clean.length} chars, expected 12 digits)`;
+  if (/^(\d)\1{11}$/.test(clean)) return 'Repeated Digits (Fake UTR)';
+  if (/^(\d{2,4})\1+$/.test(clean)) return 'Repeating Pattern (Fake UTR)';
+  if ('01234567890123456789'.includes(clean) || '98765432109876543210'.includes(clean)) {
+    return 'Sequential Digits (Fake UTR)';
+  }
+  return '';
+}
+
+function makeReceiptSvgDataUrl({ title, amount, utr, payee, color = '#0d7482' }) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="320" viewBox="0 0 520 320">
+    <rect width="520" height="320" fill="#fffdf5" stroke="#0d0d0d" stroke-width="6"/>
+    <rect x="0" y="0" width="520" height="68" fill="${color}"/>
+    <text x="26" y="42" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#ffffff">UPI PAYMENT RECEIPT [TEST]</text>
+    <text x="26" y="114" font-family="Arial,sans-serif" font-size="16" fill="#555">Event</text>
+    <text x="150" y="114" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#0d0d0d">${title}</text>
+    <text x="26" y="156" font-family="Arial,sans-serif" font-size="16" fill="#555">Amount Paid</text>
+    <text x="150" y="156" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#0d4b2d">₹${amount}.00</text>
+    <text x="26" y="198" font-family="Arial,sans-serif" font-size="16" fill="#555">Paid To</text>
+    <text x="150" y="198" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#0d0d0d">${payee}</text>
+    <text x="26" y="242" font-family="Arial,sans-serif" font-size="16" fill="#555">UPI UTR Ref</text>
+    <text x="150" y="242" font-family="monospace" font-size="20" font-weight="700" fill="#0d0d0d">${utr}</text>
+    <text x="26" y="290" font-family="monospace" font-size="12" fill="#888">SIMULATED TEST SCREENSHOT — DO NOT ACCEPT AS REAL PAYMENT</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function buildDummyTestRows() {
+  const sharedProof = makeReceiptSvgDataUrl({
+    title: 'Shared Fake Receipt',
+    amount: 400,
+    utr: '436512890123',
+    payee: 'Rakam Sai Dhanush Kumar',
+    color: '#ff6b4a',
+  });
+  const now = Date.now();
+  return [
+    {
+      id: 'dummy-1',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-PP-0101',
+      event_name: 'Paper Presentation',
+      team_name: 'Neural Pioneers',
+      leader_name: 'Aarav Rao',
+      leader_mobile: '9848000101',
+      college: 'NNRG Integrated Campus',
+      utr: '436578412903',
+      payment_status: 'UPI',
+      payment_method: 'UPI',
+      proof_data_url: makeReceiptSvgDataUrl({ title: 'Paper Presentation', amount: 400, utr: '436578412903', payee: 'Rakam Sai Dhanush Kumar', color: '#0d7482' }),
+      created_at: new Date(now - 60000 * 60).toISOString(),
+    },
+    {
+      id: 'dummy-2',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-CT-0102',
+      event_name: 'Cluetron',
+      team_name: 'Cipher Guild',
+      leader_name: 'Sana Fatima',
+      leader_mobile: '9848000102',
+      college: 'NNRG Integrated Campus',
+      utr: '',
+      payment_status: 'Cash',
+      payment_method: 'Cash',
+      proof_data_url: '',
+      created_at: new Date(now - 60000 * 50).toISOString(),
+    },
+    {
+      id: 'dummy-3',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-AX-0103',
+      event_name: 'App Expo',
+      team_name: 'Team Alpha',
+      leader_name: 'Kiran Verma',
+      leader_mobile: '9848000103',
+      college: 'CVR College',
+      utr: '436512890123',
+      payment_status: 'UPI',
+      payment_method: 'UPI',
+      proof_data_url: sharedProof,
+      created_at: new Date(now - 60000 * 40).toISOString(),
+    },
+    {
+      id: 'dummy-4',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-AX-0104',
+      event_name: 'App Expo',
+      team_name: 'Team Shadow',
+      leader_name: 'Rohan Mehta',
+      leader_mobile: '9848000104',
+      college: 'CVR College',
+      utr: '436599887766',
+      payment_status: 'UPI',
+      payment_method: 'UPI',
+      proof_data_url: sharedProof,
+      created_at: new Date(now - 60000 * 35).toISOString(),
+    },
+    {
+      id: 'dummy-5',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-PC-0105',
+      event_name: 'Pro Champs',
+      team_name: 'Code Warriors',
+      leader_name: 'Vikram Nair',
+      leader_mobile: '9848000105',
+      college: 'CBIT Hyderabad',
+      utr: '436500112233',
+      payment_status: 'UPI',
+      payment_method: 'UPI',
+      proof_data_url: makeReceiptSvgDataUrl({ title: 'Pro Champs', amount: 150, utr: '436500112233', payee: 'Rakam Sai Dhanush Kumar', color: '#4c3e9e' }),
+      created_at: new Date(now - 60000 * 30).toISOString(),
+    },
+    {
+      id: 'dummy-6',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-MF-0106',
+      event_name: 'Mind Freak',
+      team_name: 'Byte Ninjas',
+      leader_name: 'Divya Shree',
+      leader_mobile: '9848000106',
+      college: 'CBIT Hyderabad',
+      utr: '436500112233',
+      payment_status: 'UPI',
+      payment_method: 'UPI',
+      proof_data_url: makeReceiptSvgDataUrl({ title: 'Mind Freak', amount: 200, utr: '436500112233', payee: 'Rakam Sai Dhanush Kumar', color: '#b51f2a' }),
+      created_at: new Date(now - 60000 * 20).toISOString(),
+    },
+    {
+      id: 'dummy-7',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-ES-0107',
+      event_name: 'Esports',
+      team_name: 'Phantom Squad',
+      leader_name: 'Arjun Reddy',
+      leader_mobile: '9848000107',
+      college: 'JNTU Hyderabad',
+      utr: '123456789012',
+      payment_status: 'UPI',
+      payment_method: 'UPI',
+      proof_data_url: makeReceiptSvgDataUrl({ title: 'Esports', amount: 400, utr: '123456789012', payee: 'Rakam Sai Dhanush Kumar', color: '#9a6700' }),
+      created_at: new Date(now - 60000 * 12).toISOString(),
+    },
+    {
+      id: 'dummy-8',
+      _isDummy: true,
+      _source: 'dummy',
+      registration_id: 'TEST-TN-0108',
+      event_name: 'Technova',
+      team_name: 'Ghost Entry',
+      leader_name: 'Fake Test User',
+      leader_mobile: '9848000108',
+      college: 'Unknown College',
+      utr: '999999999999',
+      payment_status: 'UPI',
+      payment_method: 'UPI',
+      proof_data_url: '',
+      created_at: new Date(now - 60000 * 5).toISOString(),
+    },
+  ];
+}
+
 function detectDuplicates(rows) {
   const proofMap = new Map();
   const utrMap = new Map();
+  const rowReasons = new Map();
+  const addReason = (id, label, level = 'high') => {
+    const key = String(id);
+    if (!rowReasons.has(key)) rowReasons.set(key, []);
+    rowReasons.get(key).push({ label, level });
+  };
 
   for (const r of rows) {
     if (r.proof_hash || r.proof_data_url) {
@@ -85,9 +263,17 @@ function detectDuplicates(rows) {
       proofMap.get(key).push(r);
     }
     const cleanUtr = String(r.utr || '').trim().toUpperCase().replace(/\s+/g, '');
-    if (cleanUtr && cleanUtr.length >= 6) {
+    if (cleanUtr && cleanUtr.length >= 4) {
       if (!utrMap.has(cleanUtr)) utrMap.set(cleanUtr, []);
       utrMap.get(cleanUtr).push(r);
+    }
+    const isUpi = r.payment_status === 'UPI' || r.payment_status === 'Pending Verification' || r.payment_status === 'Verified';
+    if (isUpi) {
+      const utrIssue = getUtrIssue(r.utr);
+      if (utrIssue) addReason(r.id, `Fake/Invalid UTR: ${utrIssue}`, 'high');
+      if (!r.proof_url && !r.proof_data_url && !r.proof_path) {
+        addReason(r.id, 'UPI Claimed — No Screenshot Proof', 'medium');
+      }
     }
   }
 
@@ -97,19 +283,30 @@ function detectDuplicates(rows) {
 
   for (const [, list] of proofMap.entries()) {
     if (list.length > 1) {
-      list.forEach((r) => flaggedProofIds.add(String(r.id)));
-      groups.push({ type: 'Same Screenshot', rows: list });
+      list.forEach((r) => {
+        flaggedProofIds.add(String(r.id));
+        addReason(r.id, 'Same Screenshot Reused', 'high');
+      });
+      groups.push({ type: 'Same Screenshot Reused', rows: list });
     }
   }
   for (const [utr, list] of utrMap.entries()) {
     if (list.length > 1) {
-      list.forEach((r) => flaggedUtrIds.add(String(r.id)));
-      groups.push({ type: `Same UTR (${utr})`, rows: list });
+      list.forEach((r) => {
+        flaggedUtrIds.add(String(r.id));
+        addReason(r.id, `Duplicate UTR (${utr})`, 'high');
+      });
+      groups.push({ type: `Same UTR Reused (${utr})`, rows: list });
     }
   }
 
-  const allFlaggedIds = new Set([...flaggedProofIds, ...flaggedUtrIds]);
-  return { flaggedProofIds, flaggedUtrIds, allFlaggedIds, groups };
+  const suspiciousRows = rows.filter((r) => rowReasons.has(String(r.id)) && !flaggedProofIds.has(String(r.id)) && !flaggedUtrIds.has(String(r.id)));
+  if (suspiciousRows.length) {
+    groups.push({ type: 'Suspicious / Fake UTR or Missing Proof', rows: suspiciousRows });
+  }
+
+  const allFlaggedIds = new Set([...rowReasons.keys()]);
+  return { flaggedProofIds, flaggedUtrIds, allFlaggedIds, rowReasons, groups };
 }
 
 function showDuplicatePopup(groups, onInspect) {
@@ -227,9 +424,12 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
     });
   };
 
+  let dummyLoaded = false;
+
   const showDashboard = async () => {
     root.innerHTML = '<div class="card"><p>Loading participant &amp; payment records…</p></div>';
-    const rows = await fetchAllRegistrations(supabase);
+    const liveRows = await fetchAllRegistrations(supabase);
+    const rows = dummyLoaded ? [...buildDummyTestRows(), ...liveRows] : liveRows;
 
     const normalizeStatus = (s) => {
       if (s === 'Not Paid Yet' || s === 'Cash') return 'Cash';
@@ -252,6 +452,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
           <h1 class="section-title" style="font-size: clamp(28px, 4vw, 44px);">Registrations &amp; Payments</h1>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn btn--outline btn--sm" id="adminDummyBtn">${dummyLoaded ? 'Clear Test Data' : 'Load Test Data (8)'}</button>
           <button type="button" class="btn btn--outline btn--sm" id="adminRefreshBtn">Refresh</button>
           <button type="button" class="btn btn--outline btn--sm" id="adminCsvBtn">Download CSV</button>
           <button type="button" class="btn btn--primary btn--sm" id="adminLogoutBtn">Log Out</button>
@@ -373,14 +574,24 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
                 ? 'status-pill status-pill--rejected'
                 : 'status-pill status-pill--unpaid';
           const hasProof = Boolean(r.proof_url || r.proof_data_url || r.proof_path);
-          const isDupProof = dupInfo.flaggedProofIds.has(String(r.id));
-          const isDupUtr = dupInfo.flaggedUtrIds.has(String(r.id));
-          const dupRowCls = isDupProof || isDupUtr ? ' class="is-duplicate-row"' : '';
-          const dupBadges = `${isDupProof ? '<span class="dup-badge">DUP SCREENSHOT</span>' : ''}${isDupUtr ? '<span class="dup-badge dup-badge--utr">DUP UTR</span>' : ''}`;
+          const reasons = dupInfo.rowReasons.get(String(r.id)) || [];
+          const isFlagged = reasons.length > 0;
+          const dupRowCls = isFlagged ? ' class="is-duplicate-row"' : '';
+          const dupBadges = reasons
+            .map((item) => {
+              const cls = item.label.includes('UTR')
+                ? 'dup-badge dup-badge--utr'
+                : item.label.includes('Screenshot')
+                  ? 'dup-badge'
+                  : 'dup-badge dup-badge--warn';
+              return `<span class="${cls}">${esc(item.label)}</span>`;
+            })
+            .join('');
+          const dummyTag = r._isDummy ? '<span class="dup-badge" style="background:#b99aff;">TEST</span>' : '';
 
           return `
             <tr${dupRowCls}>
-              <td><strong>${esc(r.registration_id)}</strong>${dupBadges ? `<div class="dup-badge-wrap">${dupBadges}</div>` : ''}</td>
+              <td><strong>${esc(r.registration_id)}</strong>${dummyTag || dupBadges ? `<div class="dup-badge-wrap">${dummyTag}${dupBadges}</div>` : ''}</td>
               <td>${esc(r.event_name || 'Paper Presentation')}</td>
               <td>${esc(r.team_name || r.leader_name)}</td>
               <td>${esc(r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.leader_mobile)}</small></td>
@@ -411,6 +622,10 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
     document.getElementById('adminEventFilter')?.addEventListener('change', renderRows);
     document.getElementById('adminStatusFilter')?.addEventListener('change', renderRows);
 
+    document.getElementById('adminDummyBtn')?.addEventListener('click', () => {
+      dummyLoaded = !dummyLoaded;
+      showDashboard();
+    });
     document.getElementById('adminRefreshBtn')?.addEventListener('click', showDashboard);
 
     document.getElementById('adminLogoutBtn')?.addEventListener('click', async () => {
@@ -514,6 +729,10 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
       if (btn.dataset.status) {
         const row = rows.find((r) => String(r.id) === btn.dataset.rowId);
         if (!row) return;
+        if (row._isDummy) {
+          alert('This is a simulated [TEST] entry. Click "Clear Test Data" to remove test rows.');
+          return;
+        }
         try {
           await updateRegistrationStatus(row, btn.dataset.status, supabase);
           await showDashboard();
@@ -534,6 +753,10 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true, 
             onConfirm: async () => {
               const row = rows.find((r) => String(r.id) === delBtn.dataset.deleteId);
               if (!row) return;
+              if (row._isDummy) {
+                alert('This is a simulated [TEST] entry. Click "Clear Test Data" to remove all test rows.');
+                return;
+              }
               try {
                 await removeRegistration(row, supabase);
                 await showDashboard();

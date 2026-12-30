@@ -465,6 +465,10 @@
   background: #ffe600;
 }
 
+.dup-badge--warn {
+  background: #38e4d3;
+}
+
 .dup-group-card {
   border: 2px solid #0d0d0d;
   border-radius: var(--nb-radius);
