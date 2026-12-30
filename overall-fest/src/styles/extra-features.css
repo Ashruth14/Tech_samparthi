@@ -1,0 +1,331 @@
+/* ==========================================================================
+   TECH SAMPRATHI 2K27 — EXTRA FEATURES CSS
+   1. Digital Event Pass (Download PNG)
+   2. Registration Lookup Modal
+   3. Interactive Day 1 / Day 2 Timeline
+   4. FAQ Accordion
+   5. WhatsApp Share Button
+   6. Admin QR Ticket Scanner Modal
+   7. Printable A4 Event Roster Sheet
+   8. Auto-Timestamp Audit Trail
+   9. Live Announcement Banner (Public + Admin Control)
+   ========================================================================== */
+
+/* ---------- 9. LIVE ANNOUNCEMENT BANNER ---------- */
+.ts-announce-bar {
+  position: relative;
+  z-index: 60;
+  background: var(--nb-yellow, #ffe600);
+  color: #0d0d0d;
+  border-bottom: 3px solid #0d0d0d;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.ts-announce-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 9px 44px 9px 16px;
+  text-align: center;
+}
+.ts-announce-bar__pill {
+  padding: 2px 8px;
+  border: 2px solid #0d0d0d;
+  border-radius: 999px;
+  background: #ff6b4a;
+  color: #0d0d0d;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.ts-announce-bar__close {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: 2px solid #0d0d0d;
+  border-radius: 6px;
+  background: #fffdf5;
+  color: #0d0d0d;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+
+/* ---------- 1. DIGITAL EVENT PASS CARD ---------- */
+.ts-pass-wrap {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+}
+.ts-pass-canvas {
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  border: 3px solid #0d0d0d;
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 #0d0d0d;
+  background: #fffdf5;
+  display: block;
+}
+
+/* ---------- 3. INTERACTIVE DAY 1 / DAY 2 TIMELINE ---------- */
+.ts-day-tabs {
+  display: inline-flex;
+  gap: 8px;
+  padding: 6px;
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  background: var(--nb-white);
+  box-shadow: var(--nb-shadow-sm);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.ts-day-tab {
+  padding: 10px 18px;
+  border: 2px solid transparent;
+  border-radius: calc(var(--nb-radius) - 4px);
+  background: transparent;
+  color: var(--nb-ink);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+.ts-day-tab.is-active {
+  background: var(--nb-yellow);
+  color: #0d0d0d;
+  border-color: #0d0d0d;
+  box-shadow: 2px 2px 0 #0d0d0d;
+}
+.ts-timeline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.ts-tl-card {
+  padding: 20px;
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-sm);
+  background: var(--nb-white);
+  color: var(--nb-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ts-tl-card[data-tl-color="yellow"] { border-top: 8px solid #ffe600; }
+.ts-tl-card[data-tl-color="cyan"] { border-top: 8px solid #38e4d3; }
+.ts-tl-card[data-tl-color="coral"] { border-top: 8px solid #ff6b4a; }
+.ts-tl-card[data-tl-color="violet"] { border-top: 8px solid #b99aff; }
+.ts-tl-card__time {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border: 2px solid #0d0d0d;
+  border-radius: 999px;
+  background: #0d0d0d;
+  color: #ffe600;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ts-tl-card__title {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+}
+.ts-tl-card__meta {
+  font-size: 13px;
+  opacity: 0.82;
+  margin: 0;
+}
+
+/* ---------- 4. FAQ ACCORDION ---------- */
+.ts-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 920px;
+}
+.ts-faq-item {
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-sm);
+  background: var(--nb-white);
+  color: var(--nb-ink);
+  overflow: hidden;
+}
+.ts-faq-q {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.ts-faq-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #0d0d0d;
+  border-radius: 6px;
+  background: var(--nb-yellow);
+  color: #0d0d0d;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+.ts-faq-item.is-open .ts-faq-icon {
+  transform: rotate(45deg);
+  background: #38e4d3;
+}
+.ts-faq-a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.26s ease, padding 0.2s ease;
+  padding: 0 20px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  opacity: 0.88;
+}
+.ts-faq-item.is-open .ts-faq-a {
+  max-height: 240px;
+  padding: 0 20px 18px;
+}
+
+/* ---------- 5. WHATSAPP SHARE BUTTON ---------- */
+.event-card__wa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border: 2px solid #0d0d0d;
+  border-radius: 999px;
+  background: #25d366;
+  color: #0d0d0d;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.event-card__wa-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 #0d0d0d;
+}
+
+/* ---------- 2. REGISTRATION LOOKUP RESULT CARD ---------- */
+.ts-lookup-card {
+  border: 2px solid #0d0d0d;
+  border-radius: var(--nb-radius);
+  padding: 16px;
+  background: var(--nb-white);
+  color: var(--nb-ink);
+  box-shadow: 3px 3px 0 #0d0d0d;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ts-lookup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  border-bottom: 1px dashed rgba(13, 13, 13, 0.2);
+  padding-bottom: 6px;
+}
+.ts-lookup-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* ---------- 6. ADMIN QR SCANNER ---------- */
+.adm-qr-video {
+  width: 100%;
+  max-height: 320px;
+  border: 3px solid #0d0d0d;
+  border-radius: var(--nb-radius);
+  background: #0d0d0d;
+  object-fit: cover;
+}
+
+/* ---------- 8. AUDIT TRAIL TIMESTAMP ---------- */
+.adm-timestamp {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* ---------- 9. ADMIN ANNOUNCEMENT CONTROL BAR ---------- */
+.adm-announce-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border: var(--nb-border);
+  border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow-sm);
+  background: var(--nb-white);
+  color: var(--nb-ink);
+}
+.adm-announce-control input[type="text"] {
+  flex: 1;
+  min-width: 220px;
+}
+.adm-announce-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .ts-announce-bar__inner {
+    font-size: 12px;
+    padding: 8px 40px 8px 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ts-day-tabs {
+    width: 100%;
+  }
+  .ts-day-tab {
+    flex: 1;
+    text-align: center;
+    font-size: 12.5px;
+    padding: 9px 10px;
+  }
+}

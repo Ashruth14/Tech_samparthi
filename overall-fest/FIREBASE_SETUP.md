@@ -24,6 +24,17 @@ service cloud.firestore {
       // Only signed-in Admin users can read, update, or delete registrations
       allow read, update, delete: if request.auth != null;
     }
+    // Public-safe registration status lookup (no screenshots/emails stored here)
+    match /status_lookup/{regId} {
+      allow get, list: if true;
+      allow create: if true;
+      allow update, delete: if request.auth != null;
+    }
+    // Live announcement banner settings
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
   }
 }
 ```

@@ -5,12 +5,16 @@ import {
   collection,
   addDoc,
   getDocs,
+  getDoc,
+  setDoc,
   onSnapshot,
   updateDoc,
   deleteDoc,
   doc,
   query,
   orderBy,
+  where,
+  limit,
 } from 'firebase/firestore';
 import {
   signInWithEmailAndPassword,
@@ -28,6 +32,7 @@ import { isFirebaseConfigured, db, auth, storage } from './firebase.js';
 const LS_KEY = 'ts2k27_registrations_v1';
 const ADMIN_TOKEN_KEY = 'ts2k27_admin_token';
 const ADMIN_EMAIL_KEY = 'ts2k27_admin_email';
+const ANNOUNCEMENT_LS_KEY = 'ts2k27_announcement_v1';
 
 export function getCurrentAdminEmail() {
   if (isFirebaseConfigured && auth?.currentUser?.email) {
@@ -128,10 +133,50 @@ export async function saveLocalRegistration(payload) {
       proof_data_url,
       proof_hash,
       created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
       verified_at: null,
     };
 
     const refDoc = await addDoc(collection(db, 'registrations'), docData);
+
+    // Best-effort public-safe lookup index for student "Check My Registration"
+    try {
+      await setDoc(doc(db, 'status_lookup', regId), {
+        registration_id: regId,
+        event_slug: docData.event_slug || '',
+        event_name: docData.event_name || '',
+        team_name: docData.team_name || '',
+        leader_name: docData.leader_name || '',
+        leader_mobile: String(docData.leader_mobile || '').replace(/\D+/g, ''),
+        payment_status: docData.payment_status || 'Cash',
+        rejection_reason: '',
+        checked_in: false,
+        created_at: docData.created_at,
+        updated_at: docData.updated_at,
+      });
+    } catch {
+      // Rules may not yet permit status_lookup writes; registration itself succeeded.
+    }
+
+    // Mirror lightweight copy in localStorage so the student's own browser can always look it up
+    const localRows = readLocalStore();
+    localRows.unshift({
+      id: refDoc.id,
+      registration_id: regId,
+      event_slug: docData.event_slug,
+      event_name: docData.event_name,
+      team_name: docData.team_name,
+      leader_name: docData.leader_name,
+      leader_mobile: docData.leader_mobile,
+      college: docData.college,
+      payment_status: docData.payment_status,
+      checked_in: false,
+      created_at: docData.created_at,
+      updated_at: docData.updated_at,
+      _source: 'firebase',
+    });
+    writeLocalStore(localRows.slice(0, 200));
+
     return { id: refDoc.id, ...docData, _source: 'firebase' };
   }
 
@@ -334,6 +379,18 @@ export async function updateRegistrationFields(row, patch, supabase = null) {
   const stamped = { ...patch, updated_at: new Date().toISOString() };
   if (row._source === 'firebase' && db) {
     await updateDoc(doc(db, 'registrations', String(row.id)), stamped);
+    if (row.registration_id) {
+      try {
+        const lookupPatch = {};
+        if ('payment_status' in stamped) lookupPatch.payment_status = stamped.payment_status;
+        if ('rejection_reason' in stamped) lookupPatch.rejection_reason = stamped.rejection_reason;
+        if ('checked_in' in stamped) lookupPatch.checked_in = stamped.checked_in;
+        lookupPatch.updated_at = stamped.updated_at;
+        await setDoc(doc(db, 'status_lookup', String(row.registration_id)), lookupPatch, { merge: true });
+      } catch {
+        // ignore if status_lookup rules aren't configured yet
+      }
+    }
     return;
   }
   if (row._source === 'supabase' && supabase) {
@@ -400,4 +457,118 @@ export async function removeRegistration(row, supabase = null) {
     (r) => String(r.id) !== String(row.id) && r.registration_id !== row.registration_id
   );
   writeLocalStore(localRows);
+}
+
+// ---------- Feature 2: Student Registration Lookup ----------
+export async function lookupRegistration(rawQuery) {
+  const q = String(rawQuery || '').trim();
+  if (!q) return { matches: [], source: 'empty' };
+  const qUpper = q.toUpperCase();
+  const qDigits = q.replace(/\D+/g, '');
+
+  const matches = [];
+  const seen = new Set();
+
+  if (isFirebaseConfigured && db) {
+    try {
+      // Exact Reg ID lookup
+      const snap = await getDoc(doc(db, 'status_lookup', qUpper));
+      if (snap.exists()) {
+        const d = snap.data();
+        matches.push({ id: snap.id, ...d, _source: 'firebase' });
+        seen.add(String(d.registration_id || snap.id));
+      }
+      // Mobile number lookup (if user entered >= 10 digits)
+      if (!matches.length && qDigits.length >= 10) {
+        const mq = query(
+          collection(db, 'status_lookup'),
+          where('leader_mobile', '==', qDigits),
+          limit(5)
+        );
+        const mSnap = await getDocs(mq);
+        mSnap.forEach((docSnap) => {
+          const d = docSnap.data();
+          const key = String(d.registration_id || docSnap.id);
+          if (!seen.has(key)) {
+            matches.push({ id: docSnap.id, ...d, _source: 'firebase' });
+            seen.add(key);
+          }
+        });
+      }
+      if (matches.length) return { matches, source: 'firebase' };
+    } catch {
+      // status_lookup rules may not be published yet; gracefully fall back to localStorage
+    }
+  }
+
+  for (const r of readLocalStore()) {
+    const rid = String(r.registration_id || '').toUpperCase();
+    const mob = String(r.leader_mobile || '').replace(/\D+/g, '');
+    if (rid === qUpper || (qDigits.length >= 6 && mob.endsWith(qDigits))) {
+      if (!seen.has(rid || r.id)) {
+        matches.push({ ...r, _source: 'local' });
+        seen.add(rid || r.id);
+      }
+    }
+  }
+
+  return { matches, source: 'local' };
+}
+
+// ---------- Feature 9: Live Announcement Banner ----------
+function readLocalAnnouncement() {
+  try {
+    return JSON.parse(localStorage.getItem(ANNOUNCEMENT_LS_KEY) || '{"enabled":false,"text":""}');
+  } catch {
+    return { enabled: false, text: '' };
+  }
+}
+
+export async function fetchAnnouncement() {
+  if (isFirebaseConfigured && db) {
+    try {
+      const snap = await getDoc(doc(db, 'settings', 'announcement'));
+      if (snap.exists()) return snap.data();
+    } catch {
+      // fallback silently if rules not yet published
+    }
+  }
+  return readLocalAnnouncement();
+}
+
+export function subscribeAnnouncement(onChange) {
+  if (isFirebaseConfigured && db) {
+    try {
+      return onSnapshot(
+        doc(db, 'settings', 'announcement'),
+        (snap) => {
+          if (snap.exists()) onChange(snap.data());
+          else onChange(readLocalAnnouncement());
+        },
+        () => {
+          onChange(readLocalAnnouncement());
+        }
+      );
+    } catch {
+      onChange(readLocalAnnouncement());
+      return () => {};
+    }
+  }
+  onChange(readLocalAnnouncement());
+  return () => {};
+}
+
+export async function saveAnnouncement({ enabled, text, updated_by = '' }) {
+  const payload = {
+    enabled: Boolean(enabled),
+    text: String(text || '').trim(),
+    updated_at: new Date().toISOString(),
+    updated_by: String(updated_by || ''),
+  };
+  localStorage.setItem(ANNOUNCEMENT_LS_KEY, JSON.stringify(payload));
+  if (isFirebaseConfigured && db) {
+    await setDoc(doc(db, 'settings', 'announcement'), payload, { merge: true });
+    return { ...payload, _source: 'firebase' };
+  }
+  return { ...payload, _source: 'local' };
 }

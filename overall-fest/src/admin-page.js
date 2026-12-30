@@ -11,7 +11,171 @@ import {
   updateRegistrationStatus,
   updateRegistrationFields,
   removeRegistration,
+  fetchAnnouncement,
+  saveAnnouncement,
 } from './portal-api.js';
+
+const formatStamp = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+// Feature 6: QR Ticket Scanner Modal (Camera BarcodeDetector + Manual Reg ID Check-In)
+function showQrScannerModal(rows, onCheckIn) {
+  document.getElementById('admQrModal')?.remove();
+  let stream = null;
+  let rafId = null;
+  let stopped = false;
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'admQrModal';
+  backdrop.className = 'nb-modal-backdrop is-open';
+  backdrop.innerHTML = `
+    <div class="nb-modal" role="dialog" aria-modal="true" aria-label="QR Ticket Scanner">
+      <div class="nb-modal__head" style="background:#38e4d3;color:#0d0d0d;">
+        <div>
+          <span class="event-card__track" style="background:#ffe600;">VENUE CHECK-IN</span>
+          <h3 style="margin:6px 0 0;font-family:var(--font-display);font-size:22px;font-weight:700;">Scan Digital Pass QR</h3>
+        </div>
+        <button type="button" class="nb-modal__close" id="qrCloseBtn" aria-label="Close scanner">✕</button>
+      </div>
+      <div class="nb-modal__body">
+        <video id="admQrVideo" class="adm-qr-video" playsinline muted></video>
+        <p id="admQrStatus" style="margin:0;font-size:13px;font-family:var(--font-mono);">Starting camera…</p>
+        <form id="admQrManualForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="admQrManualInput" type="text" placeholder="Or type Reg ID (e.g. TS27-EV-1234)" style="flex:1;min-width:190px;" />
+          <button type="submit" class="btn btn--primary btn--sm">Check In ID ✓</button>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+
+  const statusEl = backdrop.querySelector('#admQrStatus');
+  const video = backdrop.querySelector('#admQrVideo');
+
+  const stopAll = () => {
+    stopped = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+  };
+  const close = () => {
+    stopAll();
+    backdrop.classList.remove('is-open');
+    window.setTimeout(() => backdrop.remove(), 200);
+  };
+
+  const handleCode = async (raw) => {
+    const clean = String(raw || '').trim();
+    const regId = clean.includes('|') ? clean.split('|').pop().trim() : clean;
+    const match = rows.find((r) => String(r.registration_id || '').toUpperCase() === regId.toUpperCase());
+    if (!match) {
+      if (statusEl) statusEl.textContent = `Not found in your visible list: ${regId}`;
+      return;
+    }
+    if (statusEl) statusEl.textContent = `Checking in ${match.registration_id} (${match.team_name || match.leader_name})…`;
+    await onCheckIn(match);
+    close();
+  };
+
+  backdrop.querySelector('#qrCloseBtn')?.addEventListener('click', close);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  backdrop.querySelector('#admQrManualForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const val = backdrop.querySelector('#admQrManualInput')?.value || '';
+    if (val.trim()) await handleCode(val);
+  });
+
+  (async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      if (statusEl) statusEl.textContent = 'Camera unavailable — use manual Reg ID entry below.';
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (stopped) { stopAll(); return; }
+      video.srcObject = stream;
+      await video.play();
+      if (!('BarcodeDetector' in window)) {
+        if (statusEl) statusEl.textContent = 'Auto QR scan not supported in this browser — enter Reg ID manually below.';
+        return;
+      }
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      if (statusEl) statusEl.textContent = 'Point camera at student Digital Pass QR code…';
+      const scanLoop = async () => {
+        if (stopped) return;
+        try {
+          const codes = await detector.detect(video);
+          if (codes.length && codes[0].rawValue) {
+            await handleCode(codes[0].rawValue);
+            return;
+          }
+        } catch {
+          // keep scanning
+        }
+        rafId = requestAnimationFrame(scanLoop);
+      };
+      rafId = requestAnimationFrame(scanLoop);
+    } catch {
+      if (statusEl) statusEl.textContent = 'Camera permission denied — enter Reg ID manually below.';
+    }
+  })();
+}
+
+// Feature 7: Printable A4 Event Roster / Attendance Sheet
+function openPrintableRoster(title, filteredRows) {
+  const win = window.open('', '_blank', 'width=980,height=720');
+  if (!win) {
+    alert('Please allow pop-ups to print the attendance sheet.');
+    return;
+  }
+  const rowsHtml = filteredRows
+    .map((r, i) => {
+      const members = [r.leader_name, r.member2_name, r.member3_name, r.member4_name].filter(Boolean).join(', ');
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${esc(r.registration_id)}</strong></td>
+          <td>${esc(r.team_name || r.leader_name)}<br><small>${esc(r.college || '')}</small></td>
+          <td>${esc(members || '—')}</td>
+          <td>${esc(r.leader_mobile || '—')}</td>
+          <td>${esc(normalizeStatus(r.payment_status))}</td>
+          <td style="min-width:120px;">&nbsp;</td>
+        </tr>`;
+    })
+    .join('');
+
+  win.document.write(`<!doctype html>
+  <html><head><meta charset="utf-8"><title>${esc(title)} — Attendance Roster</title>
+  <style>
+    body{font-family:Arial,sans-serif;padding:24px;color:#111;}
+    h1{margin:0 0 4px;font-size:20px;}
+    p{margin:0 0 14px;font-size:12px;color:#444;}
+    table{width:100%;border-collapse:collapse;font-size:11.5px;}
+    th,td{border:1px solid #111;padding:7px 8px;text-align:left;vertical-align:top;}
+    th{background:#f2f2f2;text-transform:uppercase;font-size:10px;}
+    @media print{.no-print{display:none;} body{padding:10px;}}
+  </style></head><body>
+    <button class="no-print" onclick="window.print()" style="margin-bottom:12px;padding:8px 14px;font-weight:bold;">Print A4 Sheet</button>
+    <h1>TECH SAMPRATHI 2K27 — ${esc(title)}</h1>
+    <p>NNRG Integrated Campus · Department of CSE · 29 &amp; 30 Jan 2027 · Total Entries: ${filteredRows.length} · Printed: ${new Date().toLocaleString('en-IN')}</p>
+    <table>
+      <thead><tr><th>#</th><th>Reg ID</th><th>Team / College</th><th>Members</th><th>Phone</th><th>Mode</th><th>Signature</th></tr></thead>
+      <tbody>${rowsHtml || '<tr><td colspan="7">No entries to print.</td></tr>'}</tbody>
+    </table>
+  </body></html>`);
+  win.document.close();
+}
 
 const esc = (val) =>
   String(val ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -539,6 +703,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
   let popupShownOnce = false;
   let activeEventPill = '';
   let onlyDuplicates = false;
+  let cachedAnnounce = { enabled: false, text: '' };
 
   const cleanupLive = () => {
     unsubLive();
@@ -635,12 +800,27 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
           </h1>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn btn--cyan btn--sm" id="adminQrScanBtn">Scan QR</button>
+          <button type="button" class="btn btn--outline btn--sm" id="adminPrintRosterBtn">Print Roster</button>
           <button type="button" class="btn btn--outline btn--sm" id="adminDummyBtn">${dummyLoaded ? 'Clear Test Data' : 'Load Test Data (8)'}</button>
           <button type="button" class="btn btn--outline btn--sm" id="adminRefreshBtn">Refresh</button>
           <button type="button" class="btn btn--outline btn--sm" id="adminCsvBtn">Download CSV</button>
           <button type="button" class="btn btn--primary btn--sm" id="adminLogoutBtn">Log Out</button>
         </div>
       </div>
+
+      ${
+        isHead
+          ? `<div class="adm-announce-control" aria-label="Live Announcement Banner Control">
+              <label class="adm-announce-toggle">
+                <input type="checkbox" id="admAnnounceToggle" ${cachedAnnounce.enabled ? 'checked' : ''} />
+                <span>Live Banner</span>
+              </label>
+              <input type="text" id="admAnnounceText" value="${esc(cachedAnnounce.text || '')}" placeholder="e.g. Reporting starts at 9:00 AM at NNRG Main Block!" maxlength="180" />
+              <button type="button" class="btn btn--primary btn--sm" id="admAnnounceSaveBtn">Publish Live</button>
+            </div>`
+          : ''
+      }
 
       ${
         dupInfo.groups.length
@@ -828,7 +1008,12 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
 
           return `
             <tr${dupRowCls}>
-              <td><strong>${esc(r.registration_id)}</strong>${dummyTag || dupBadges ? `<div class="dup-badge-wrap">${dummyTag}${dupBadges}</div>` : ''}</td>
+              <td>
+                <strong>${esc(r.registration_id)}</strong>
+                <span class="adm-timestamp">In: ${esc(formatStamp(r.created_at))}</span>
+                ${r.updated_at && r.updated_at !== r.created_at ? `<span class="adm-timestamp">Upd: ${esc(formatStamp(r.updated_at))}</span>` : ''}
+                ${dummyTag || dupBadges ? `<div class="dup-badge-wrap">${dummyTag}${dupBadges}</div>` : ''}
+              </td>
               ${isHead ? `<td>${esc(r.event_name || 'Paper Presentation')}</td>` : ''}
               <td>${esc(r.team_name || r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.college)}</small></td>
               <td>${esc(r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.leader_mobile)}</small></td>
@@ -884,6 +1069,48 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
         if (sel) sel.value = '';
         renderRows();
       });
+    });
+
+    document.getElementById('adminQrScanBtn')?.addEventListener('click', () => {
+      showQrScannerModal(rows, async (match) => {
+        if (match._isDummy) {
+          match.checked_in = true;
+          showNbToast(`${match.registration_id} checked in ✓`);
+          renderDashboardFromRows(allLiveRows);
+          return;
+        }
+        try {
+          await updateRegistrationFields(match, { checked_in: true, checked_in_at: new Date().toISOString() }, supabase);
+          showNbToast(`${match.registration_id} checked in ✓`);
+        } catch (err) {
+          alert(err?.message || 'Could not check in.');
+        }
+      });
+    });
+
+    document.getElementById('adminPrintRosterBtn')?.addEventListener('click', () => {
+      const evFilter = document.getElementById('adminEventFilter')?.value || '';
+      const activeList = rows.filter((r) => {
+        const evName = r.event_name || 'Paper Presentation';
+        if (activeEventPill && !rowMatchesEvent(r, activeEventPill)) return false;
+        if (evFilter && evName !== evFilter) return false;
+        return true;
+      });
+      const label = activeEventPill
+        ? EVENT_SLUG_LABELS[activeEventPill] || activeEventPill
+        : evFilter || (isHead ? 'All Events Roster' : `${role.eventName} Roster`);
+      openPrintableRoster(label, activeList);
+    });
+
+    document.getElementById('admAnnounceSaveBtn')?.addEventListener('click', async () => {
+      const enabled = Boolean(document.getElementById('admAnnounceToggle')?.checked);
+      const text = String(document.getElementById('admAnnounceText')?.value || '').trim();
+      try {
+        cachedAnnounce = await saveAnnouncement({ enabled, text, updated_by: getCurrentAdminEmail() });
+        showNbToast(enabled && text ? 'Announcement published live!' : 'Announcement banner hidden');
+      } catch (err) {
+        alert(err?.message || 'Could not publish announcement. Ensure Firestore /settings rule is enabled.');
+      }
     });
 
     document.getElementById('adminDummyBtn')?.addEventListener('click', () => {
@@ -969,7 +1196,9 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
               <p><strong>UTR:</strong> <code>${esc(row.utr || '—')}</code></p>
               <p><strong>Payment Mode:</strong> ${esc(normalizeStatus(row.payment_status))}</p>
               <p><strong>Checked In:</strong> ${row.checked_in ? 'Yes ✓' : 'No'}</p>
-              <p><strong>Submitted:</strong> ${new Date(row.created_at).toLocaleString()}</p>
+              <p><strong>Submitted:</strong> ${esc(formatStamp(row.created_at))}</p>
+              <p><strong>Last Updated:</strong> ${esc(formatStamp(row.updated_at || row.created_at))}</p>
+              ${row.checked_in_at ? `<p><strong>Checked In At:</strong> ${esc(formatStamp(row.checked_in_at))}</p>` : ''}
             </div>
           </div>
         `;
@@ -1062,6 +1291,11 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
     cleanupLive();
     root.innerHTML = '<div class="card"><p>Loading operations console…</p></div>';
     const initialRows = await fetchAllRegistrations(supabase);
+    try {
+      cachedAnnounce = (await fetchAnnouncement()) || { enabled: false, text: '' };
+    } catch {
+      cachedAnnounce = { enabled: false, text: '' };
+    }
     renderDashboardFromRows(initialRows);
 
     // Feature 4: Real-Time Auto-Sync via Firestore onSnapshot

@@ -6,6 +6,18 @@ import './styles/neo-brutalism.css';
 import './styles/micro-interactions.css';
 import './styles/visual-craft.css';
 import './styles/admin-ops.css';
+import './styles/extra-features.css';
+import {
+  getWhatsAppShareUrl,
+  renderDigitalPassCanvas,
+  downloadPassPng,
+  openLookupModal,
+  renderTimelineSection,
+  bindTimelineTabs,
+  renderFaqSection,
+  bindFaqAccordion,
+  mountAnnouncementBanner,
+} from './pass-and-features.js';
 import {
   EVENTS,
   EVENT_KEYS,
@@ -181,6 +193,7 @@ function renderEventCards(category, query = '') {
           <div class="event-card__foot">
             <span class="event-card__fee">${ev.feeShort} <small>${ev.feeSub}</small></span>
             <div class="event-card__actions">
+              <a class="event-card__wa-btn" href="${getWhatsAppShareUrl(slug, ev)}" target="_blank" rel="noopener noreferrer" data-wa-share="${slug}" aria-label="Share ${ev.name} on WhatsApp">WA</a>
               <button type="button" class="event-card__quick-btn" data-quick-view="${slug}">Quick</button>
               <span class="event-card__arrow" aria-hidden="true">↗</span>
             </div>
@@ -223,6 +236,7 @@ function renderHome() {
           <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
             ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
           </button>
+          <button type="button" class="btn btn--outline btn--sm" data-open-lookup>Check Status</button>
           <a class="btn btn--outline btn--sm" href="#admin">Admin</a>
           <button type="button" class="btn btn--primary btn--sm" onclick="scrollSec(null,'events')">Events ↓</button>
           <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
@@ -234,6 +248,7 @@ function renderHome() {
         <button type="button" class="nav-link" onclick="scrollSec(null,'events')"><span>All 8 Events</span><span class="nav-link__idx">02</span></button>
         <button type="button" class="nav-link" onclick="scrollSec(null,'matrix')"><span>Schedule Matrix</span><span class="nav-link__idx">03</span></button>
         <button type="button" class="nav-link" onclick="scrollSec(null,'contact')"><span>Coordinators</span><span class="nav-link__idx">04</span></button>
+        <button type="button" class="nav-link" data-open-lookup><span>Check Registration</span><span class="nav-link__idx">ID</span></button>
         <button type="button" class="nav-link" data-theme-toggle><span>Switch Theme</span><span class="nav-link__idx">${getCurrentTheme() === 'dark' ? '☀' : '☾'}</span></button>
         <a class="nav-link" href="#admin"><span>Admin Login</span><span class="nav-link__idx">ADM</span></a>
       </div>
@@ -276,7 +291,8 @@ function renderHome() {
               </p>
               <div class="hero-cta-row hero-anim">
                 <button type="button" class="btn btn--cyan btn--lg" data-magnetic="0.25" onclick="scrollSec(null,'events')">Explore 8 Arenas ↓</button>
-                <button type="button" class="btn btn--ghost-dark btn--lg" data-magnetic="0.18" onclick="scrollSec(null,'matrix')">Schedule Matrix</button>
+                <button type="button" class="btn btn--ghost-dark btn--lg" data-magnetic="0.18" data-open-lookup>Check Status</button>
+                <button type="button" class="btn btn--ghost-dark btn--lg" data-magnetic="0.18" onclick="scrollSec(null,'schedule')">Schedule</button>
               </div>
               <div class="hero-chips hero-anim">
                 <span class="spec-chip">06 Technical Events</span>
@@ -497,6 +513,9 @@ function renderHome() {
         </div>
       </section>
 
+      <!-- INTERACTIVE DAY 1 / DAY 2 TIMELINE -->
+      ${renderTimelineSection()}
+
       <!-- ACT 04 STUDENT COORDINATORS BY EVENT -->
       <section class="section section--surface" id="contact">
         <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">04</div>
@@ -561,6 +580,8 @@ function renderHome() {
           </div>
         </div>
       </section>
+      <!-- FAQ ACCORDION -->
+      ${renderFaqSection()}
     </main>
 
     ${footerHTML()}
@@ -718,6 +739,7 @@ function renderEventDetail(slug) {
           <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
             ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
           </button>
+          <button type="button" class="btn btn--outline btn--sm" data-open-lookup>Check Status</button>
           <a class="btn btn--outline btn--sm" href="#admin">Admin</a>
           <button type="button" class="btn btn--primary btn--sm" onclick="scrollSec(null,'register')">
             ${isTeam ? 'Register Team' : 'Register'} ↗
@@ -774,6 +796,9 @@ function renderEventDetail(slug) {
                 <button type="button" class="btn btn--ghost-dark btn--lg" onclick="scrollSec(null,'about')">
                   Event Details ↓
                 </button>
+                <a class="btn btn--ghost-dark btn--lg" href="${getWhatsAppShareUrl(slug, ev)}" target="_blank" rel="noopener noreferrer" style="background:#25d366;color:#0d0d0d;border-color:#0d0d0d;">
+                  Share on WhatsApp
+                </a>
               </div>
               <div class="hero-chips">
                 ${ev.chips.map((ch) => `<span class="spec-chip">${ch}</span>`).join('')}
@@ -1112,6 +1137,8 @@ function renderEventDetail(slug) {
           </div>
         </div>
       </section>
+      <!-- FAQ ACCORDION -->
+      ${renderFaqSection()}
     </main>
 
     ${footerHTML()}
@@ -1185,6 +1212,19 @@ function bindCommonUI(slug) {
     openPrintableRulebook(EVENTS, EVENT_KEYS, EVENT_STUDENT_COORDINATORS, MAIL);
   });
 
+  document.querySelectorAll('[data-open-lookup]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playChime('click');
+      drawer?.classList.remove('is-open');
+      openLookupModal();
+    });
+  });
+
+  if (!slug) {
+    bindTimelineTabs();
+    bindFaqAccordion();
+  }
+
   document.getElementById('replayIntroBtn')?.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     mountLoadingGate();
@@ -1211,8 +1251,13 @@ function bindCommonUI(slug) {
       });
     });
 
-    // Quick-Preview Modal handler (delegated on eventsGrid)
+    // Quick-Preview & WhatsApp Share handlers (delegated on eventsGrid)
     document.getElementById('eventsGrid')?.addEventListener('click', (e) => {
+      const waBtn = e.target.closest('[data-wa-share]');
+      if (waBtn) {
+        e.stopPropagation();
+        return;
+      }
       const qBtn = e.target.closest('[data-quick-view]');
       if (!qBtn) return;
       e.preventDefault();
@@ -1372,11 +1417,20 @@ function bindCommonUI(slug) {
                 : `Your registration is confirmed for <strong>Cash</strong> payment. Please pay ${ev.feeShort} at the registration desk on <strong>29 &amp; 30 Jan 2027</strong> and show your Registration ID.`
             }
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;">
-            <a class="btn btn--primary" href="${mailtoUrl}">Also Send via Email App ↗</a>
-            <button type="button" class="btn btn--outline" onclick="window.print()">Print Confirmation</button>
+          <div class="ts-pass-wrap">
+            <canvas id="tsDigitalPassCanvas" class="ts-pass-canvas" aria-label="Digital Event Pass with QR code"></canvas>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <button type="button" class="btn btn--cyan" id="downloadPassPngBtn">Download Pass PNG ⬇</button>
+              <a class="btn btn--primary" href="${mailtoUrl}">Also Send via Email App ↗</a>
+              <button type="button" class="btn btn--outline" onclick="window.print()">Print Confirmation</button>
+            </div>
           </div>
         `;
+        const passCanvas = document.getElementById('tsDigitalPassCanvas');
+        renderDigitalPassCanvas(passCanvas, saved, ev);
+        document.getElementById('downloadPassPngBtn')?.addEventListener('click', () => {
+          downloadPassPng(passCanvas, saved.registration_id);
+        });
         successCard.scrollIntoView({ behavior: 'smooth' });
       } catch (err) {
         fb.classList.add('form-status--err');
@@ -1450,6 +1504,7 @@ function openQuickViewModal(slug, ev) {
         }
       </div>
       <div class="nb-modal__foot">
+        <a class="event-card__wa-btn" href="${getWhatsAppShareUrl(slug, ev)}" target="_blank" rel="noopener noreferrer" style="padding:10px 14px;font-size:11px;">WhatsApp Share</a>
         <a class="btn btn--outline" href="#${slug}" id="nbModalFullLink">Full Details &amp; Rules ↗</a>
         <a class="btn btn--primary" href="#${slug}" id="nbModalRegLink">Register Now ↗</a>
       </div>
@@ -1580,4 +1635,5 @@ window.addEventListener('hashchange', () => {
   const label = EVENTS[hash]?.name || (hash === 'admin' ? 'Admin Console' : 'TECH SAMPRATHI 2K27');
   triggerRouteCurtain(label, () => route(false));
 });
+mountAnnouncementBanner();
 route(true);
