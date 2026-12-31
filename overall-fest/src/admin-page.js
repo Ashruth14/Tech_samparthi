@@ -726,30 +726,62 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
         <form id="adminLoginForm" class="form-grid">
           <div class="field field--full">
             <label class="field__label" for="admEmail">Email Address *</label>
-            <input id="admEmail" type="email" name="email" required autocomplete="username" placeholder="Enter admin or coordinator email" />
+            <input id="admEmail" type="email" name="email" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" placeholder="Enter admin or coordinator email" />
           </div>
           <div class="field field--full">
             <label class="field__label" for="admPass">Password *</label>
-            <input id="admPass" type="password" name="password" required autocomplete="current-password" placeholder="Enter password" />
+            <div style="display:flex;gap:8px;align-items:stretch;">
+              <input id="admPass" type="password" name="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter password" style="flex:1;" />
+              <button type="button" class="btn btn--outline btn--sm" id="admPassToggle" aria-label="Show password" style="white-space:nowrap;">Show</button>
+            </div>
           </div>
           <div class="field field--full">
-            <button type="submit" class="btn btn--primary btn--lg" style="width: 100%;">Sign In to Console ↗</button>
+            <button type="submit" id="admLoginSubmitBtn" class="btn btn--primary btn--lg" style="width: 100%;">Sign In to Console ↗</button>
           </div>
         </form>
       </div>
     `;
 
+    const passInput = document.getElementById('admPass');
+    const passToggle = document.getElementById('admPassToggle');
+    passToggle?.addEventListener('click', () => {
+      if (!passInput) return;
+      const show = passInput.type === 'password';
+      passInput.type = show ? 'text' : 'password';
+      passToggle.textContent = show ? 'Hide' : 'Show';
+      passToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+
     document.getElementById('adminLoginForm')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const fd = new FormData(ev.currentTarget);
-      const email = String(fd.get('email') || '').trim();
-      const password = String(fd.get('password') || '');
+      const email = String(fd.get('email') || '').trim().toLowerCase();
+      const password = String(fd.get('password') || '').trim();
+      const submitBtn = document.getElementById('admLoginSubmitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in…';
+      }
       try {
         await adminSignIn(email, password, supabase);
-        popupShownOnce = false;
+      } catch (err) {
+        const code = err?.code || '';
+        const friendly =
+          code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found'
+            ? 'Wrong email or password. Use strawberry106@gmail.com and check for capitals/spaces.'
+            : code === 'auth/too-many-requests'
+              ? 'Too many failed attempts. Wait a minute and try again.'
+              : code === 'auth/network-request-failed'
+                ? 'Network error reaching Firebase. Check internet connection and retry.'
+                : err?.message || 'Invalid login credentials.';
+        showLogin(friendly);
+        return;
+      }
+      popupShownOnce = false;
+      try {
         await showDashboard();
       } catch (err) {
-        showLogin(err?.message || 'Invalid login credentials.');
+        showLogin(`Signed in, but could not load Firestore data: ${err?.message || 'Unknown error'}`);
       }
     });
   };
