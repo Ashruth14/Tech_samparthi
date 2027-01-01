@@ -8,6 +8,7 @@ import './styles/visual-craft.css';
 import './styles/admin-ops.css';
 import './styles/extra-features.css';
 import './styles/arena-polish.css';
+import './styles/cinema-hero.css';
 import {
   getWhatsAppShareUrl,
   renderDigitalPassCanvas,
@@ -268,62 +269,85 @@ function renderHome() {
     </aside>
 
     <main>
-      <!-- PROLOGUE HERO — BOLD NEO-BRUTALIST POSTER -->
-      <section class="hero-band">
+      <!-- PROLOGUE HERO — CINEMATIC OBSIDIAN OPENING SEQUENCE -->
+      <section class="hero-band hero-band--cinema">
+        <div class="cine-grid" aria-hidden="true"></div>
+        <div class="cine-orbit" aria-hidden="true"></div>
+        <div class="cine-watermark" aria-hidden="true">27</div>
+
         <div class="container">
           <div class="hero-top-meta">
             <div class="eyebrow-tag">
               <span class="eyebrow-tag__dot"></span>
-              <span>Department of Computer Science &amp; Engineering · School of Engineering</span>
+              <span>Department of Computer Science &amp; Engineering · NNRG</span>
             </div>
             <div class="meta-crumbs">
               <span>2-Day National Level Technical Symposium</span>
-              <span>29 &amp; 30 Jan 2027 · NNRG</span>
+              <span>· 29 &amp; 30 Jan 2027</span>
             </div>
           </div>
 
-          <div class="hero-poster-grid">
-            <div data-parallax="-0.06" data-parallax-scope="hero">
-              <div class="hero-chapter-stamp hero-anim">PROLOGUE // 29–30 JAN 2027</div>
-              <h1 class="hero-title hero-anim">
-                TECH <span class="hero-title__serif">Samprathi</span><br />
-                <span class="hero-title__accent">2K27</span> <span class="hero-title__outline">FEST</span>
+          <div class="cine-hero-grid">
+            <div data-parallax="-0.05" data-parallax-scope="hero">
+              <div class="hero-chapter-stamp hero-anim">PROLOGUE · ACT 00 // 29–30 JAN 2027</div>
+              <h1 class="cine-title hero-anim">
+                <span class="cine-title__row">
+                  <span class="cine-title__condensed">TECH</span>
+                  <span class="cine-title__serif">Samprathi</span>
+                </span>
+                <span class="cine-title__row">
+                  <span class="cine-title__year">2K27</span>
+                  <span class="cine-title__outline">SYMPOSIUM</span>
+                </span>
               </h1>
               <p class="hero-subtitle hero-anim">
                 Two days. Eight arenas. One bold convergence of researchers, C programmers, app innovators,
                 quiz specialists, blind coders, clue hunters, and competitive gamers.
               </p>
               <div class="hero-cta-row hero-anim">
-                <button type="button" class="btn btn--cyan btn--lg" data-magnetic="0.25" onclick="scrollSec(null,'events')">Explore 8 Arenas ↓</button>
-                <button type="button" class="btn btn--ghost-dark btn--lg" data-magnetic="0.18" data-open-lookup>Check Status</button>
-                <button type="button" class="btn btn--ghost-dark btn--lg" data-magnetic="0.18" onclick="scrollSec(null,'schedule')">Schedule</button>
+                <button type="button" class="btn cine-btn-primary btn--lg" data-magnetic="0.22" onclick="scrollSec(null,'events')">Explore 8 Arenas ↓</button>
+                <button type="button" class="btn cine-btn-ghost btn--lg" data-magnetic="0.16" data-open-lookup>Check Status</button>
+                <button type="button" class="btn cine-btn-ghost btn--lg" data-magnetic="0.16" onclick="scrollSec(null,'schedule')">Schedule</button>
               </div>
               <div class="hero-chips hero-anim">
-                <span class="spec-chip">06 Technical Events</span>
-                <span class="spec-chip">02 Non-Technical Events</span>
-                <span class="spec-chip">29 &amp; 30 January 2027</span>
+                <span class="spec-chip">06 Technical Arenas</span>
+                <span class="spec-chip">02 Non-Technical Arenas</span>
+                <span class="spec-chip">Cross-College Teams</span>
               </div>
               <div class="hero-scroll-cue hero-anim">
                 <span class="hero-scroll-cue__line"></span>
-                <span>Scroll to explore</span>
+                <span>Scroll to begin chapter 01</span>
               </div>
             </div>
 
-            <div class="hero-stickers hero-anim" aria-label="Symposium highlights">
-              <span class="scroll-starburst hero-starburst" data-scroll-star aria-hidden="true">✦</span>
-              <div class="hero-sticker hero-sticker--yellow">
-                <span>Event Dates</span>
-                <strong>29–30 JAN 2027</strong>
+            <aside class="cine-dossier hero-anim" aria-label="Symposium Overview Dossier">
+              <div class="cine-dossier__head">
+                <span>Official Brief</span>
+                <span>NNRG · HYD</span>
               </div>
-              <div class="hero-sticker hero-sticker--cyan">
-                <span>Flagship Tracks</span>
-                <strong>08 ARENAS</strong>
+              <div class="cine-dossier__rows">
+                <div class="cine-dossier__row">
+                  <span class="cine-dossier__label">Event Window</span>
+                  <span class="cine-dossier__val cine-dossier__val--gold">29 &amp; 30 Jan 2027</span>
+                </div>
+                <div class="cine-dossier__row">
+                  <span class="cine-dossier__label">Arenas</span>
+                  <span class="cine-dossier__val cine-dossier__val--cyan">08 Flagship Tracks</span>
+                </div>
+                <div class="cine-dossier__row">
+                  <span class="cine-dossier__label">Entry Fee</span>
+                  <span class="cine-dossier__val">₹100 – ₹400</span>
+                </div>
+                <div class="cine-dossier__row">
+                  <span class="cine-dossier__label">Payment Modes</span>
+                  <span class="cine-dossier__val">UPI &amp; Desk Cash</span>
+                </div>
+                <div class="cine-dossier__row">
+                  <span class="cine-dossier__label">Certification</span>
+                  <span class="cine-dossier__val">Every Participant</span>
+                </div>
               </div>
-              <div class="hero-sticker hero-sticker--coral">
-                <span>Host Campus</span>
-                <strong>NNRG · HYD</strong>
-              </div>
-            </div>
+            </aside>
           </div>
         </div>
 
@@ -395,27 +419,13 @@ function renderHome() {
         </div>
       </section>
 
-      <!-- CINEMATIC INTERLUDE + DRAGGABLE SHOWCASE REEL -->
-      <section class="story-interlude" aria-label="Symposium Narrative Statement">
-        <div class="container story-interlude__inner">
-          <span class="story-interlude__kicker">CHAPTER TRANSITION // DRAG TO EXPLORE ARENAS</span>
-          <p class="story-interlude__headline" data-scroll-track="1">
+      <!-- CINEMATIC CHAPTER INTERLUDE (Horizontal bar removed cleanly) -->
+      <section class="story-interlude story-interlude--clean" aria-label="Symposium Narrative Statement">
+        <div class="container">
+          <span class="story-interlude__kicker">CHAPTER TRANSITION // CHOOSE YOUR ARENA</span>
+          <p class="story-interlude__headline">
             RESEARCH · <span>DEBUG</span> · PITCH · <span>QUIZ</span> · COMPETE
           </p>
-          <div class="bento-reel" data-drag-scroll aria-label="Draggable event showcase strip" style="margin-top: 28px;">
-            ${EVENT_KEYS.map((slug) => {
-              const ev = EVENTS[slug];
-              return `
-                <a class="bento-reel__item" href="#${slug}" data-cursor="DRAG">
-                  <div>
-                    <span class="bento-reel__num">ARENA ${ev.num} // ${ev.dateSummary}</span>
-                    <div class="bento-reel__title">${ev.name}</div>
-                  </div>
-                  <div class="bento-reel__meta">${ev.badge} · ${ev.feeShort}</div>
-                </a>
-              `;
-            }).join('')}
-          </div>
         </div>
       </section>
 
@@ -1413,6 +1423,24 @@ function bindCommonUI(slug) {
         const saved = await saveLocalRegistration(record);
         setButtonProgressState(submitBtn, 'done', 'Saved ✓');
         playChime('start');
+
+        // Fire-and-forget automated confirmation email via Vercel Serverless Function
+        if (record.leader_email) {
+          fetch('/api/send-confirmation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to: record.leader_email,
+              name: record.leader_name,
+              teamName: record.team_name,
+              eventName: ev.name,
+              registrationId: saved.registration_id,
+              paymentStatus: saved.payment_status,
+              eventDates: '29 & 30 January 2027',
+              venue: ev.venue || 'NNRG Integrated Campus, Hyderabad',
+            }),
+          }).catch(() => {});
+        }
 
         let mailBody = `Registration ID: ${saved.registration_id}\nEvent: ${ev.name}\nPayment Status: ${saved.payment_status}\n`;
         form.querySelectorAll('input[name], select[name]').forEach((field) => {
