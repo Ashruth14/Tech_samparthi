@@ -9,6 +9,8 @@ import './styles/admin-ops.css';
 import './styles/extra-features.css';
 import './styles/arena-polish.css';
 import './styles/cinema-hero.css';
+import './styles/spatial-experience.css';
+import './styles/solaris-cinema.css';
 import {
   getWhatsAppShareUrl,
   renderDigitalPassCanvas,
@@ -20,6 +22,7 @@ import {
   bindFaqAccordion,
   mountAnnouncementBanner,
 } from './pass-and-features.js';
+import { openSpotRegistrationModal } from './fraud-and-spot.js';
 import {
   EVENTS,
   EVENT_KEYS,
@@ -27,6 +30,7 @@ import {
   UPI_ID,
   PAYEE_NAME,
   EVENT_STUDENT_COORDINATORS,
+  EVENT_FACULTY_COORDINATORS,
 } from './events.js';
 import { initScrollSystem, initActiveNav, smoothScrollTo, triggerRouteCurtain, playHeroEntrance } from './scroll.js';
 import { mountLoadingGate, toggleSound, playChime, isSoundEnabled } from './preloader.js';
@@ -47,10 +51,12 @@ import {
   openPrintableRulebook,
 } from './micro-interactions.js';
 import { getEventIcon } from './event-icons.js';
+import { mountCinematicStage } from './cinematic-stage.js';
+import { initCinematicScenes } from './kpr-scenes.js';
 
-const THEME_KEY = 'ts2k27_theme';
+const THEME_KEY = 'ts2k27_theme_v2';
 function getCurrentTheme() {
-  return localStorage.getItem(THEME_KEY) || 'light';
+  return localStorage.getItem(THEME_KEY) || 'dark';
 }
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -70,8 +76,11 @@ let cleanupPaste = () => {};
 let cleanupCursor = () => {};
 let cleanupMobileTab = () => {};
 let cleanupMicro = () => {};
+let cleanupScenes = () => {};
+let spatialWorld = null;
 let activeCategory = 'all';
 let activeSearchQuery = '';
+let activeArenaView = 'index';
 
 const BASE = import.meta.env.BASE_URL;
 const esc = (val) =>
@@ -126,6 +135,7 @@ function footerHTML() {
               </p>
             </div>
             <div class="footer__actions">
+              <button type="button" class="admin-trigger" id="downloadRulebookBtn">Rulebook PDF ↗</button>
               <button type="button" class="admin-trigger" id="replayIntroBtn">Replay Welcome</button>
               <a class="admin-trigger" href="#admin">Admin Login</a>
               <a class="admin-trigger" href="#">All 08 Events ↑</a>
@@ -211,10 +221,9 @@ function renderEventCards(category, query = '') {
 
 function renderHome() {
   const homeChapters = [
-    ['overview', '01'],
-    ['events', '02'],
-    ['matrix', '03'],
-    ['contact', '04'],
+    ['events', '01'],
+    ['schedule', '02'],
+    ['faq', '03'],
   ];
 
   return `
@@ -222,25 +231,22 @@ function renderHome() {
     <nav class="navbar" aria-label="Fest Navigation">
       <div class="container navbar__inner">
         <a class="brand-mark" href="#">
-          <span class="scroll-starburst" data-scroll-star aria-hidden="true">✦</span>
+          <span class="sc-leica-dot" aria-hidden="true"></span>
           <span>TECH SAMPRATHI</span>
-          <span class="brand-mark__pill">2K27 // FEST</span>
+          <span class="brand-mark__pill">2K27</span>
         </a>
 
         <div class="nav-links">
-          <a class="nav-link" data-nav-target="overview" href="#overview" onclick="scrollSec(event,'overview')"><span class="nav-link__idx">01</span>Overview</a>
-          <a class="nav-link" data-nav-target="events" href="#events" onclick="scrollSec(event,'events')"><span class="nav-link__idx">02</span>Arenas</a>
-          <a class="nav-link" data-nav-target="matrix" href="#matrix" onclick="scrollSec(event,'matrix')"><span class="nav-link__idx">03</span>Matrix</a>
-          <a class="nav-link" data-nav-target="contact" href="#contact" onclick="scrollSec(event,'contact')"><span class="nav-link__idx">04</span>Desk</a>
+          <a class="nav-link" data-nav-target="events" href="#events" onclick="scrollSec(event,'events')"><span class="nav-link__idx">01</span>Arenas</a>
+          <a class="nav-link" data-nav-target="schedule" href="#schedule" onclick="scrollSec(event,'schedule')"><span class="nav-link__idx">02</span>Schedule</a>
+          <a class="nav-link" data-nav-target="faq" href="#faq" onclick="scrollSec(event,'faq')"><span class="nav-link__idx">03</span>FAQ</a>
         </div>
 
         <div class="nav-actions">
           <button type="button" class="sound-mini-btn theme-toggle-btn" data-theme-toggle aria-pressed="${getCurrentTheme() === 'dark'}">
             ${getCurrentTheme() === 'dark' ? '☀ LIGHT' : '☾ DARK'}
           </button>
-          <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
-            ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
-          </button>
+          <button type="button" class="btn btn--outline btn--sm" data-open-spot>Spot Reg</button>
           <button type="button" class="btn btn--outline btn--sm" data-open-lookup>Check Status</button>
           <a class="btn btn--outline btn--sm" href="#admin">Admin</a>
           <button type="button" class="btn btn--primary btn--sm" onclick="scrollSec(null,'events')">Events ↓</button>
@@ -249,10 +255,10 @@ function renderHome() {
       </div>
 
       <div class="mobile-drawer" id="mobileDrawer">
-        <button type="button" class="nav-link" onclick="scrollSec(null,'overview')"><span>Overview</span><span class="nav-link__idx">01</span></button>
-        <button type="button" class="nav-link" onclick="scrollSec(null,'events')"><span>All 8 Events</span><span class="nav-link__idx">02</span></button>
-        <button type="button" class="nav-link" onclick="scrollSec(null,'matrix')"><span>Schedule Matrix</span><span class="nav-link__idx">03</span></button>
-        <button type="button" class="nav-link" onclick="scrollSec(null,'contact')"><span>Coordinators</span><span class="nav-link__idx">04</span></button>
+        <button type="button" class="nav-link" onclick="scrollSec(null,'events')"><span>All 8 Events</span><span class="nav-link__idx">01</span></button>
+        <button type="button" class="nav-link" onclick="scrollSec(null,'schedule')"><span>Schedule</span><span class="nav-link__idx">02</span></button>
+        <button type="button" class="nav-link" onclick="scrollSec(null,'faq')"><span>FAQ</span><span class="nav-link__idx">03</span></button>
+        <button type="button" class="nav-link" data-open-spot><span>Spot Registration</span><span class="nav-link__idx">NOW</span></button>
         <button type="button" class="nav-link" data-open-lookup><span>Check Registration</span><span class="nav-link__idx">ID</span></button>
         <button type="button" class="nav-link" data-theme-toggle><span>Switch Theme</span><span class="nav-link__idx">${getCurrentTheme() === 'dark' ? '☀' : '☾'}</span></button>
         <a class="nav-link" href="#admin"><span>Admin Login</span><span class="nav-link__idx">ADM</span></a>
@@ -269,163 +275,63 @@ function renderHome() {
     </aside>
 
     <main>
-      <!-- PROLOGUE HERO — CINEMATIC OBSIDIAN OPENING SEQUENCE -->
-      <section class="hero-band hero-band--cinema">
-        <div class="cine-grid" aria-hidden="true"></div>
-        <div class="cine-orbit" aria-hidden="true"></div>
-        <div class="cine-watermark" aria-hidden="true">27</div>
+      <!-- SOLARIS CINEMA HERO — MONUMENTAL FILM POSTER OVER MOLTEN GLASS WEBGL -->
+      <section class="sc-hero">
+        <div class="container sc-hero__body">
+          <div class="sc-meta-bar hero-anim">
+            <span><strong>Nalla Narasimha Reddy</strong> · School of Engineering · Dept. of CSE</span>
+            <span>29 &amp; 30 January 2027 · Hyderabad</span>
+          </div>
 
-        <div class="container">
-          <div class="hero-top-meta">
-            <div class="eyebrow-tag">
-              <span class="eyebrow-tag__dot"></span>
-              <span>Department of Computer Science &amp; Engineering · NNRG</span>
+          <div class="sc-poster">
+            <div class="sc-poster__top hero-anim">
+              <span class="sc-poster__kicker">National Level Technical Symposium</span>
+              <span class="sc-poster__edition">Edition 2K27</span>
             </div>
-            <div class="meta-crumbs">
-              <span>2-Day National Level Technical Symposium</span>
-              <span>· 29 &amp; 30 Jan 2027</span>
+            <h1 class="sc-title hero-anim">SAMPRATHI</h1>
+            <div class="sc-title__subline hero-anim">
+              <span class="sc-title__serif">Eight arenas. <em>Two days.</em></span>
+              <span style="font-family:var(--font-mono);font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--sc-muted);">₹100 – ₹400 · Cross-College</span>
             </div>
           </div>
 
-          <div class="cine-hero-grid">
-            <div data-parallax="-0.05" data-parallax-scope="hero">
-              <div class="hero-chapter-stamp hero-anim">PROLOGUE · ACT 00 // 29–30 JAN 2027</div>
-              <h1 class="cine-title hero-anim">
-                <span class="cine-title__row">
-                  <span class="cine-title__condensed">TECH</span>
-                  <span class="cine-title__serif">Samprathi</span>
-                </span>
-                <span class="cine-title__row">
-                  <span class="cine-title__year">2K27</span>
-                  <span class="cine-title__outline">SYMPOSIUM</span>
-                </span>
-              </h1>
-              <p class="hero-subtitle hero-anim">
-                Two days. Eight arenas. One bold convergence of researchers, C programmers, app innovators,
-                quiz specialists, blind coders, clue hunters, and competitive gamers.
-              </p>
-              <div class="hero-cta-row hero-anim">
-                <button type="button" class="btn cine-btn-primary btn--lg" data-magnetic="0.22" onclick="scrollSec(null,'events')">Explore 8 Arenas ↓</button>
-                <button type="button" class="btn cine-btn-ghost btn--lg" data-magnetic="0.16" data-open-lookup>Check Status</button>
-                <button type="button" class="btn cine-btn-ghost btn--lg" data-magnetic="0.16" onclick="scrollSec(null,'schedule')">Schedule</button>
-              </div>
-              <div class="hero-chips hero-anim">
-                <span class="spec-chip">06 Technical Arenas</span>
-                <span class="spec-chip">02 Non-Technical Arenas</span>
-                <span class="spec-chip">Cross-College Teams</span>
-              </div>
-              <div class="hero-scroll-cue hero-anim">
-                <span class="hero-scroll-cue__line"></span>
-                <span>Scroll to begin chapter 01</span>
-              </div>
+          <div class="sc-hero__dock hero-anim">
+            <p class="sc-hero__lead">
+              Paper Presentation, Pro Champs, App Expo, Mind Freak, Esports, Technova, Tech Trio,
+              and Cluetron — curated by NNRG Department of Computer Science &amp; Engineering.
+            </p>
+            <div class="sc-hero__actions">
+              <button type="button" class="sc-cta-main" data-magnetic="0.16" onclick="scrollSec(null,'events')">Enter Arenas ↓</button>
+              <button type="button" class="sc-cta-link" data-open-spot>Spot Reg</button>
+              <button type="button" class="sc-cta-link" data-open-lookup>Check Status</button>
+              <button type="button" class="sc-cta-link" onclick="scrollSec(null,'schedule')">Schedule</button>
             </div>
-
-            <aside class="cine-dossier hero-anim" aria-label="Symposium Overview Dossier">
-              <div class="cine-dossier__head">
-                <span>Official Brief</span>
-                <span>NNRG · HYD</span>
-              </div>
-              <div class="cine-dossier__rows">
-                <div class="cine-dossier__row">
-                  <span class="cine-dossier__label">Event Window</span>
-                  <span class="cine-dossier__val cine-dossier__val--gold">29 &amp; 30 Jan 2027</span>
-                </div>
-                <div class="cine-dossier__row">
-                  <span class="cine-dossier__label">Arenas</span>
-                  <span class="cine-dossier__val cine-dossier__val--cyan">08 Flagship Tracks</span>
-                </div>
-                <div class="cine-dossier__row">
-                  <span class="cine-dossier__label">Entry Fee</span>
-                  <span class="cine-dossier__val">₹100 – ₹400</span>
-                </div>
-                <div class="cine-dossier__row">
-                  <span class="cine-dossier__label">Payment Modes</span>
-                  <span class="cine-dossier__val">UPI &amp; Desk Cash</span>
-                </div>
-                <div class="cine-dossier__row">
-                  <span class="cine-dossier__label">Certification</span>
-                  <span class="cine-dossier__val">Every Participant</span>
-                </div>
-              </div>
-            </aside>
           </div>
         </div>
 
-        <div class="story-ribbon" aria-label="All 8 arenas marquee">
-          <div class="story-ribbon__marquee">
-            <div class="story-ribbon__group">
-              <span>01 PAPER PRESENTATION</span><span>✦</span>
-              <span>02 PRO CHAMPS</span><span>✦</span>
-              <span>03 APP EXPO</span><span>✦</span>
-              <span>04 MIND FREAK</span><span>✦</span>
-              <span>05 ESPORTS</span><span>✦</span>
-              <span>06 TECHNOVA</span><span>✦</span>
-              <span>07 TECH TRIO</span><span>✦</span>
-              <span>08 CLUETRON</span><span>✦</span>
+        <div class="sc-ticker" aria-label="All 8 arenas ticker">
+          <div class="sc-ticker__track">
+            <div class="sc-ticker__group">
+              <span>01 Paper Presentation</span><span class="sc-ticker__dot">•</span>
+              <span>02 Pro Champs</span><span class="sc-ticker__dot">•</span>
+              <span>03 App Expo</span><span class="sc-ticker__dot">•</span>
+              <span>04 Mind Freak</span><span class="sc-ticker__dot">•</span>
+              <span>05 Esports</span><span class="sc-ticker__dot">•</span>
+              <span>06 Technova</span><span class="sc-ticker__dot">•</span>
+              <span>07 Tech Trio</span><span class="sc-ticker__dot">•</span>
+              <span>08 Cluetron</span><span class="sc-ticker__dot">•</span>
             </div>
-            <div class="story-ribbon__group" aria-hidden="true">
-              <span>01 PAPER PRESENTATION</span><span>✦</span>
-              <span>02 PRO CHAMPS</span><span>✦</span>
-              <span>03 APP EXPO</span><span>✦</span>
-              <span>04 MIND FREAK</span><span>✦</span>
-              <span>05 ESPORTS</span><span>✦</span>
-              <span>06 TECHNOVA</span><span>✦</span>
-              <span>07 TECH TRIO</span><span>✦</span>
-              <span>08 CLUETRON</span><span>✦</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ACT 01 OVERVIEW -->
-      <section class="section section--surface" id="overview">
-        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">01</div>
-        <div class="container">
-          <div class="section-header" data-reveal>
-            <div class="section-index">
-              <span class="section-index__num">ACT 01</span>
-              <span class="section-index__tag">The Manifesto</span>
-            </div>
-            <div>
-              <h2 class="section-title">Department of CSE <em>flagship</em> technical fest.</h2>
-              <p class="section-lead">
-                Hosted at Nalla Narasimha Reddy Education Society’s Group of Institutions – Integrated Campus
-                (UGC Autonomous Institution), TECH SAMPRATHI 2K27 brings together undergraduate innovators
-                across eight curated disciplines.
-              </p>
+            <div class="sc-ticker__group" aria-hidden="true">
+              <span>01 Paper Presentation</span><span class="sc-ticker__dot">•</span>
+              <span>02 Pro Champs</span><span class="sc-ticker__dot">•</span>
+              <span>03 App Expo</span><span class="sc-ticker__dot">•</span>
+              <span>04 Mind Freak</span><span class="sc-ticker__dot">•</span>
+              <span>05 Esports</span><span class="sc-ticker__dot">•</span>
+              <span>06 Technova</span><span class="sc-ticker__dot">•</span>
+              <span>07 Tech Trio</span><span class="sc-ticker__dot">•</span>
+              <span>08 Cluetron</span><span class="sc-ticker__dot">•</span>
             </div>
           </div>
-
-          <div class="metrics-grid" data-reveal>
-            <div class="metric-cell">
-              <span class="metric-cell__kicker">Total Tracks</span>
-              <div class="metric-cell__value"><span data-count-to="8" data-count-pad="2">08</span> Events</div>
-              <div class="metric-cell__title">Curated CSE &amp; Tech Tracks</div>
-              <p class="metric-cell__desc">Paper Presentation, Pro Champs, App Expo, Mind Freak, Esports, Technova, Tech Trio, and Cluetron.</p>
-            </div>
-            <div class="metric-cell">
-              <span class="metric-cell__kicker">Symposium Window</span>
-              <div class="metric-cell__value">29–30 Jan</div>
-              <div class="metric-cell__title">January 2027</div>
-              <p class="metric-cell__desc">On-campus tracks at NNRG College plus an 80-slot online Esports tournament.</p>
-            </div>
-            <div class="metric-cell">
-              <span class="metric-cell__kicker">Entry Fees</span>
-              <div class="metric-cell__value">₹100–₹<span data-count-to="400">400</span></div>
-              <div class="metric-cell__title">Per Individual or Team</div>
-              <p class="metric-cell__desc">Participation certificates awarded to every participant across all events.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- CINEMATIC CHAPTER INTERLUDE (Horizontal bar removed cleanly) -->
-      <section class="story-interlude story-interlude--clean" aria-label="Symposium Narrative Statement">
-        <div class="container">
-          <span class="story-interlude__kicker">CHAPTER TRANSITION // CHOOSE YOUR ARENA</span>
-          <p class="story-interlude__headline">
-            RESEARCH · <span>DEBUG</span> · PITCH · <span>QUIZ</span> · COMPETE
-          </p>
         </div>
       </section>
 
@@ -447,155 +353,58 @@ function renderHome() {
             </div>
           </div>
 
-          <div class="filter-bar" data-reveal>
+          <div class="filter-bar sc-view-controls" data-reveal>
             <div class="filter-pills" role="tablist" aria-label="Filter events by category">
               <button type="button" class="filter-pill is-active" data-filter="all">All (08)</button>
               <button type="button" class="filter-pill" data-filter="technical">Technical (06)</button>
               <button type="button" class="filter-pill" data-filter="non-technical">Non-Technical (02)</button>
             </div>
 
-            <div class="search-expand" id="eventSearchWrap">
-              <button type="button" class="search-expand__btn" id="eventSearchToggle" aria-expanded="false" aria-controls="eventSearchInput">
-                <span aria-hidden="true">⌕</span>
-                <span>Search</span>
-              </button>
-              <input
-                type="search"
-                id="eventSearchInput"
-                class="search-expand__input"
-                placeholder="Find an event…"
-                aria-label="Search events"
-              />
-              <button type="button" class="search-expand__clear hidden" id="eventSearchClear" aria-label="Clear search">✕</button>
+            <div class="sc-view-right">
+              <div class="sc-view-toggle" role="group" aria-label="Arenas layout view">
+                <button type="button" class="sc-view-btn${activeArenaView === 'index' ? ' is-active' : ''}" data-arena-view="index">Index</button>
+                <button type="button" class="sc-view-btn${activeArenaView === 'grid' ? ' is-active' : ''}" data-arena-view="grid">Grid</button>
+              </div>
+              <div class="search-expand" id="eventSearchWrap">
+                <button type="button" class="search-expand__btn" id="eventSearchToggle" aria-expanded="false" aria-controls="eventSearchInput">
+                  <span aria-hidden="true">⌕</span>
+                  <span>Search</span>
+                </button>
+                <input
+                  type="search"
+                  id="eventSearchInput"
+                  class="search-expand__input"
+                  placeholder="Find an event…"
+                  aria-label="Search events"
+                />
+                <button type="button" class="search-expand__clear hidden" id="eventSearchClear" aria-label="Clear search">✕</button>
+              </div>
             </div>
           </div>
 
-          <div class="events-grid" id="eventsGrid" data-reveal>
+          <div class="events-grid${activeArenaView === 'index' ? ' is-index-mode' : ''}" id="eventsGrid" data-reveal>
             ${renderEventCards(activeCategory, activeSearchQuery)}
           </div>
         </div>
       </section>
 
-      <!-- ACT 03 COMPARISON MATRIX (DARK CONTRAST BAND) -->
-      <section class="section section--dark" id="matrix">
-        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">03</div>
-        <div class="container">
-          <div class="section-header" data-reveal>
-            <div class="section-index">
-              <span class="section-index__num">ACT 03</span>
-              <span class="section-index__tag">Tactical Dossier</span>
-            </div>
-            <div>
-              <h2 class="section-title">All eight events at a glance.</h2>
-              <p class="section-lead">
-                Compare team sizes, fees, formats, and recognition across every event before registering.
-              </p>
-            </div>
-          </div>
-
-          <div class="matrix-wrap" data-reveal>
-            <table class="matrix-table">
-              <thead>
-                <tr>
-                  <th>No.</th>
-                  <th>Event</th>
-                  <th>Format</th>
-                  <th>Fee</th>
-                  <th>Structure</th>
-                  <th>Recognition</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${EVENT_KEYS.map((slug) => {
-                  const ev = EVENTS[slug];
-                  return `
-                    <tr>
-                      <td data-label="No."><code>${ev.num}</code></td>
-                      <td data-label="Event"><strong>${ev.name}</strong></td>
-                      <td data-label="Format">${ev.badge}</td>
-                      <td data-label="Fee"><strong style="color: var(--accent-cyan);">${ev.feeShort}</strong> <small style="opacity:.75">${ev.feeSub}</small></td>
-                      <td data-label="Structure">${ev.roundsSummary}</td>
-                      <td data-label="Recognition">${ev.recognitionSummary}</td>
-                      <td data-label="Details"><a class="btn btn--cyan btn--sm" href="#${slug}">Open ↗</a></td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- INTERACTIVE DAY 1 / DAY 2 TIMELINE -->
+      <!-- INTERACTIVE DAY 1 / DAY 2 SCHEDULE -->
       ${renderTimelineSection()}
 
-      <!-- ACT 04 STUDENT COORDINATORS BY EVENT -->
-      <section class="section section--surface" id="contact">
-        <div class="chapter-watermark" data-parallax="0.16" aria-hidden="true">04</div>
-        <div class="container">
-          <div class="section-header" data-reveal>
-            <div class="section-index">
-              <span class="section-index__num">ACT 04</span>
-              <span class="section-index__tag">Command Desk</span>
-            </div>
-            <div>
-              <h2 class="section-title">Student coordinators by <em>event</em>.</h2>
-              <p class="section-lead">
-                Reach out to our Department of CSE student coordinators for TECH SAMPRATHI 2K27
-                registrations, event details, and on-campus assistance.
-              </p>
-            </div>
-          </div>
+      <!-- FAQ ACCORDION -->
+      ${renderFaqSection()}
 
-          <div class="faculty-event-grid" data-reveal>
-            ${EVENT_KEYS.map((slug, idx) => {
-              const ev = EVENTS[slug];
-              const coords = EVENT_STUDENT_COORDINATORS[slug] || [];
-              const nbColors = ['yellow', 'cyan', 'coral', 'violet'];
-              return `
-                <article class="faculty-event-card" data-nb-color="${nbColors[idx % nbColors.length]}">
-                  <div class="faculty-event-card__head">
-                    <h3 class="faculty-event-card__name">${ev.name}</h3>
-                    <span class="faculty-event-card__num">EVENT ${ev.num}</span>
-                  </div>
-                  <div>
-                    ${coords
-                      .map(
-                        ([n, p, year]) => `
-                        <div class="coord-row">
-                          <div>
-                            <strong class="coord-row__name">${n}</strong>
-                            <span class="coord-row__role">${year}</span>
-                          </div>
-                          <div class="coord-row__contact">
-                            <a class="coord-row__phone" href="tel:${p}">${p}</a>
-                            <button type="button" class="coord-row__copy" data-copy-phone="${p}" aria-label="Copy ${n}'s phone number">Copy</button>
-                          </div>
-                        </div>`
-                      )
-                      .join('')}
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>
-
-          <div class="card nb-callout" data-reveal style="margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
-            <div>
-              <div class="card__tag">Direct Email &amp; Rulebook</div>
-              <h3 class="card__title">Official submissions &amp; registration mail</h3>
-              <p class="metric-cell__desc" style="margin-bottom: 0;">
-                Email: <a href="mailto:${MAIL}" style="font-weight: 700; text-decoration: underline;">${MAIL}</a>
-                &nbsp;·&nbsp; UPI Destination: <strong>${PAYEE_NAME}</strong> (<code>${UPI_ID}</code>)
-              </p>
-            </div>
-            <button type="button" class="btn btn--primary" id="downloadRulebookBtn">Download Rulebook PDF ↗</button>
+      <!-- MONUMENTAL CLOSING FINALE -->
+      <section class="sp-finale" aria-label="Closing Call to Action">
+        <div class="container sp-finale__inner">
+          <span class="sp-finale__kicker">End of Transmission // 29–30 Jan 2027</span>
+          <h2 class="sp-finale__title">Ready to <em>enter</em> the arena?</h2>
+          <div class="sp-finale__actions">
+            <button type="button" class="ed-cta-primary" data-magnetic="0.18" onclick="scrollSec(null,'events')">Explore 8 Arenas ↑</button>
+            <button type="button" class="ed-link-btn" data-open-lookup>Check My Pass ↗</button>
           </div>
         </div>
       </section>
-      <!-- FAQ ACCORDION -->
-      ${renderFaqSection()}
     </main>
 
     ${footerHTML()}
@@ -749,9 +558,6 @@ function renderEventDetail(slug) {
         <div class="nav-actions">
           <button type="button" class="sound-mini-btn theme-toggle-btn" data-theme-toggle aria-pressed="${getCurrentTheme() === 'dark'}">
             ${getCurrentTheme() === 'dark' ? '☀ LIGHT' : '☾ DARK'}
-          </button>
-          <button type="button" class="sound-mini-btn" id="navSoundBtn" data-sound-label>
-            ${isSoundEnabled() ? 'SOUND: ON' : 'SOUND: OFF'}
           </button>
           <button type="button" class="btn btn--outline btn--sm" data-open-lookup>Check Status</button>
           <a class="btn btn--outline btn--sm" href="#admin">Admin</a>
@@ -1127,32 +933,61 @@ function renderEventDetail(slug) {
           <div class="section-header" data-reveal>
             <div class="section-index">
               <span class="section-index__num">DESK</span>
-              <span class="section-index__tag">Student Leads</span>
+              <span class="section-index__tag">Event Team</span>
             </div>
             <div>
-              <h2 class="section-title">${ev.name} student coordinators.</h2>
-              <p class="section-lead">Reach out to the assigned Department of CSE student coordinators for ${ev.name}.</p>
+              <h2 class="section-title">${ev.name} <em>coordinators</em>.</h2>
+              <p class="section-lead">Student leads and Department of CSE faculty members coordinating ${ev.name}.</p>
             </div>
           </div>
-          <div class="card" data-reveal style="max-width: 680px;">
-            <div class="card__tag">${ev.name} · Student Coordinators</div>
-            ${(EVENT_STUDENT_COORDINATORS[slug] || [])
-              .map(
-                ([n, p, year]) => `
-                <div class="coord-row">
-                  <div>
-                    <strong class="coord-row__name">${n}</strong>
-                    <span class="coord-row__role">${year}</span>
-                  </div>
-                  <a class="coord-row__phone" href="tel:${p}">${p}</a>
-                </div>`
-              )
-              .join('')}
+          <div class="two-col" data-reveal>
+            <div class="card">
+              <div class="card__tag">${ev.name} · Student Coordinators</div>
+              ${(EVENT_STUDENT_COORDINATORS[slug] || [])
+                .map(
+                  ([n, p, year]) => `
+                  <div class="coord-row">
+                    <div>
+                      <strong class="coord-row__name">${n}</strong>
+                      <span class="coord-row__role">${year}</span>
+                    </div>
+                    <a class="coord-row__phone" href="tel:${p}">${p}</a>
+                  </div>`
+                )
+                .join('')}
+            </div>
+
+            <div class="card">
+              <div class="card__tag">${ev.name} · Faculty Members</div>
+              ${(EVENT_FACULTY_COORDINATORS[slug] || [])
+                .map(
+                  ([n, role]) => `
+                  <div class="coord-row">
+                    <div>
+                      <strong class="coord-row__name">${n}</strong>
+                      <span class="coord-row__role">${role}</span>
+                    </div>
+                  </div>`
+                )
+                .join('')}
+            </div>
           </div>
         </div>
       </section>
       <!-- FAQ ACCORDION -->
       ${renderFaqSection()}
+
+      <!-- MONUMENTAL CLOSING FINALE -->
+      <section class="sp-finale" aria-label="Closing Call to Action">
+        <div class="container sp-finale__inner">
+          <span class="sp-finale__kicker">End of Transmission // 29–30 Jan 2027</span>
+          <h2 class="sp-finale__title">Ready to <em>enter</em> the arena?</h2>
+          <div class="sp-finale__actions">
+            <button type="button" class="ed-cta-primary" data-magnetic="0.18" onclick="scrollSec(null,'events')">Explore 8 Arenas ↑</button>
+            <button type="button" class="ed-link-btn" data-open-lookup>Check My Pass ↗</button>
+          </div>
+        </div>
+      </section>
     </main>
 
     ${footerHTML()}
@@ -1234,6 +1069,18 @@ function bindCommonUI(slug) {
     });
   });
 
+  document.querySelectorAll('[data-open-spot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playChime('click');
+      drawer?.classList.remove('is-open');
+      openSpotRegistrationModal({
+        events: EVENTS,
+        eventKeys: EVENT_KEYS,
+        defaultSlug: slug || '',
+      });
+    });
+  });
+
   if (!slug) {
     bindTimelineTabs();
     bindFaqAccordion();
@@ -1252,6 +1099,20 @@ function bindCommonUI(slug) {
   });
 
   if (!slug) {
+    document.querySelectorAll('[data-arena-view]').forEach((vBtn) => {
+      vBtn.addEventListener('click', () => {
+        activeArenaView = vBtn.dataset.arenaView || 'index';
+        document.querySelectorAll('[data-arena-view]').forEach((b) => b.classList.toggle('is-active', b === vBtn));
+        const grid = document.getElementById('eventsGrid');
+        if (grid) {
+          grid.classList.toggle('is-index-mode', activeArenaView === 'index');
+          if (activeArenaView !== 'index') {
+            document.getElementById('scFloatPreview')?.classList.remove('is-visible');
+          }
+        }
+      });
+    });
+
     document.querySelectorAll('.filter-pill').forEach((pill) => {
       pill.addEventListener('click', () => {
         playChime('click');
@@ -1584,6 +1445,7 @@ function route(isInitial = false) {
   cleanupCursor();
   cleanupMobileTab();
   cleanupMicro();
+  cleanupScenes();
   clearInterval(countdownTimer);
 
   const hash = location.hash.slice(1);
@@ -1631,6 +1493,11 @@ function route(isInitial = false) {
     }
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
+    cleanupScenes = initCinematicScenes({
+      onAccentMood: (mood) => spatialWorld?.setAccentMood(mood),
+      events: EVENTS,
+      getEventIcon,
+    });
     cleanupMobileTab = mountMobileTabBar({ mode: 'home', onNavigate: smoothScrollTo });
     const cSquash = initToggleSquash();
     const cGlider = initTapPillGlide('.filter-pills');
@@ -1655,7 +1522,7 @@ function route(isInitial = false) {
       cStar();
       cCopy();
     };
-    cleanupNav = initActiveNav(['overview', 'events', 'matrix', 'contact']);
+    cleanupNav = initActiveNav(['events', 'schedule', 'faq']);
   }
 }
 
@@ -1683,5 +1550,6 @@ window.addEventListener('hashchange', () => {
   const label = EVENTS[hash]?.name || (hash === 'admin' ? 'Admin Console' : 'TECH SAMPRATHI 2K27');
   triggerRouteCurtain(label, () => route(false));
 });
+if (!spatialWorld) spatialWorld = mountCinematicStage();
 mountAnnouncementBanner();
 route(true);

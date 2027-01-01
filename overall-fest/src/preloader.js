@@ -6,54 +6,19 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 
-let soundEnabled = true;
-let audioCtx = null;
+let soundEnabled = false;
 
 export function isSoundEnabled() {
-  return soundEnabled;
+  return false;
 }
 
 export function toggleSound() {
-  soundEnabled = !soundEnabled;
-  document.querySelectorAll('[data-sound-label]').forEach((el) => {
-    el.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
-  });
-  return soundEnabled;
+  soundEnabled = false;
+  return false;
 }
 
-export function playChime(type = 'start') {
-  if (!soundEnabled) return;
-  try {
-    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextCtor) return;
-    if (!audioCtx) audioCtx = new AudioContextCtor();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-
-    const now = audioCtx.currentTime;
-    const playTone = (freq, start, dur, gainVal) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(gainVal, start + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(start);
-      osc.stop(start + dur + 0.02);
-    };
-
-    if (type === 'start') {
-      playTone(261.63, now, 0.45, 0.045);
-      playTone(392.0, now + 0.08, 0.55, 0.05);
-      playTone(523.25, now + 0.16, 0.65, 0.04);
-    } else {
-      playTone(480, now, 0.07, 0.025);
-    }
-  } catch {
-    // optional audio
-  }
+export function playChime() {
+  // Audio intentionally disabled; future music hooks live in src/audio-bridge.js
 }
 
 // Procedural high-contrast editorial typography canvas texture mapped onto the 3D ribbon
@@ -356,11 +321,8 @@ export function mountLoadingGate({
       </div>
 
       <footer class="ttr-loader__row ttr-loader__row--bottom">
-        <span class="ttr-loader__meta"></span>
-
-        <button type="button" class="ttr-loader__sound" id="loaderSoundBtn" data-sound-label>
-          ${soundEnabled ? 'Sound On' : 'Sound Off'}
-        </button>
+        <span class="ttr-loader__meta">NNRG · Hyderabad</span>
+        <span class="ttr-loader__meta">TECH SAMPRATHI 2K27</span>
       </footer>
     </div>
   `;
@@ -370,13 +332,6 @@ export function mountLoadingGate({
   const webglHost = gate.querySelector('#ttrWebgl');
   const startBtn = gate.querySelector('#loaderStartBtn');
   const subtitleEl = gate.querySelector('#ttrSubtitle');
-  const soundBtn = gate.querySelector('#loaderSoundBtn');
-
-  soundBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleSound();
-    playChime('click');
-  });
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isMobile = window.innerWidth < 768;

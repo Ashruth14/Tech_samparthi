@@ -2,6 +2,48 @@ export const MAIL = 'nnrgcsepaperpresentation@gmail.com';
 export const UPI_ID = '6281345910@ptsbi';
 export const PAYEE_NAME = 'Rakam Sai Dhanush Kumar';
 
+// Official Faculty Members by event (Names & designation only — no phone numbers)
+export const EVENT_FACULTY_COORDINATORS = {
+  'paper-presentation': [
+    ['Mr. M Vijayakanth', 'Assistant Professor, CSE · Coordinator'],
+    ['Mrs. V Mounica', 'Assistant Professor, CSE · Coordinator'],
+    ['Mrs. K Sruthi', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. Murthujavali', 'Assistant Professor, CSE · Coordinator'],
+  ],
+  'pro-champs': [
+    ['Mr. V Satish', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. B. Lokesh', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. T. Madhu', 'Associate Professor, CSE · Member'],
+    ['Mr. B. Durga Prasad', 'Assistant Professor, CSE · Member'],
+  ],
+  'app-expo': [
+    ['Mrs. N. Shravani', 'Assistant Professor, CSE · Coordinator'],
+    ['Mrs. B. Manasa', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. K. Neelesh', 'Assistant Professor, CSE · Member'],
+  ],
+  'mind-freak': [
+    ['Ms. E Babina', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. M Praneeth', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. A. Sridhar Reddy', 'Assistant Professor, CSE · Member'],
+  ],
+  cluetron: [
+    ['Mr. Ch Ravi', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. Shaik Asif', 'Assistant Professor, CSE · Coordinator'],
+  ],
+  'tech-trio': [
+    ['Mr. S Srikanth Reddy', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. Syed Noor Ahmed', 'Assistant Professor, CSE · Coordinator'],
+  ],
+  technova: [
+    ['Mr. M. Hari Prasad', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. V. Shiva Kumar', 'Assistant Professor, CSE · Coordinator'],
+  ],
+  esports: [
+    ['Mr. Newton', 'Assistant Professor, CSE · Coordinator'],
+    ['Mr. Naresh', 'Assistant Professor, CSE · Coordinator'],
+  ],
+};
+
 export const EVENT_STUDENT_COORDINATORS = {
   'paper-presentation': [
     ['B Akshara', '6304293390', 'IV CSE A'],

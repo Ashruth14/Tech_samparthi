@@ -25,10 +25,9 @@ export function mountMobileTabBar({ mode = 'home', onNavigate } = {}) {
     ];
   } else {
     items = [
-      { id: 'overview', label: 'Home', target: 'overview', icon: '⌂', active: true },
-      { id: 'events', label: 'Arenas', target: 'events', icon: '◈' },
-      { id: 'matrix', label: 'Matrix', target: 'matrix', icon: '≡' },
-      { id: 'contact', label: 'Desk', target: 'contact', icon: '☎' },
+      { id: 'events', label: 'Arenas', target: 'events', icon: '◈', active: true },
+      { id: 'schedule', label: 'Schedule', target: 'schedule', icon: '◷' },
+      { id: 'faq', label: 'FAQ', target: 'faq', icon: '?' },
       { id: 'admin', label: 'Admin', href: '#admin', icon: '⊞' },
     ];
   }

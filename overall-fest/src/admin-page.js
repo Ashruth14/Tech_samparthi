@@ -2,6 +2,12 @@ import { attachHoldToConfirm, showNbToast } from './micro-interactions.js';
 import { EVENTS, EVENT_KEYS } from './events.js';
 import { resolveAdminRole, rowMatchesEvent, EVENT_SLUG_LABELS } from './admin-roles.js';
 import {
+  parseBankCsv,
+  checkRowAgainstBank,
+  detectVisuallySimilarProofs,
+  openSpotRegistrationModal,
+} from './fraud-and-spot.js';
+import {
   adminSignIn,
   adminSignOut,
   hasAdminSession,
@@ -704,6 +710,8 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
   let activeEventPill = '';
   let onlyDuplicates = false;
   let cachedAnnounce = { enabled: false, text: '' };
+  let bankMap = null;
+  let visualSimIds = new Map();
 
   const cleanupLive = () => {
     unsubLive();
@@ -832,6 +840,12 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
           </h1>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn btn--primary btn--sm" id="adminSpotBtn">+ Spot Reg</button>
+          <label class="btn btn--outline btn--sm" style="cursor:pointer;margin:0;">
+            ${bankMap ? `Bank CSV (${bankMap.size})` : 'Verify Bank CSV'}
+            <input type="file" id="adminBankCsvInput" accept=".csv,text/csv" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn--outline btn--sm" id="adminScanVisualBtn">Check Edited Imgs</button>
           <button type="button" class="btn btn--cyan btn--sm" id="adminQrScanBtn">Scan QR</button>
           <button type="button" class="btn btn--outline btn--sm" id="adminPrintRosterBtn">Print Roster</button>
           <button type="button" class="btn btn--outline btn--sm" id="adminDummyBtn">${dummyLoaded ? 'Clear Test Data' : 'Load Test Data (8)'}</button>
@@ -1014,6 +1028,12 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
         return;
       }
 
+      const utrUsageCount = new Map();
+      rows.forEach((r) => {
+        const u = String(r.utr || '').trim().replace(/\s+/g, '');
+        if (u) utrUsageCount.set(u, (utrUsageCount.get(u) || 0) + 1);
+      });
+
       tbody.innerHTML = filtered
         .map((r) => {
           const displayStatus = normalizeStatus(r.payment_status);
@@ -1025,7 +1045,15 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
                 : 'status-pill status-pill--unpaid';
           const hasProof = Boolean(r.proof_url || r.proof_data_url || r.proof_path);
           const reasons = dupInfo.rowReasons.get(String(r.id)) || [];
-          const dupRowCls = reasons.length ? ' class="is-duplicate-row"' : '';
+          const bankCheck = checkRowAgainstBank(r, bankMap, getFeeForRow(r), utrUsageCount);
+          const visualSim = visualSimIds.get(String(r.id)) || '';
+          const bankCls =
+            bankCheck?.kind === 'verified'
+              ? 'status-pill status-pill--verified'
+              : bankCheck?.kind === 'short'
+                ? 'status-pill status-pill--unpaid'
+                : 'status-pill status-pill--rejected';
+          const dupRowCls = reasons.length || (bankCheck && bankCheck.kind !== 'verified') || visualSim ? ' class="is-duplicate-row"' : '';
           const dupBadges = reasons
             .map((item) => {
               const cls = item.label.includes('UTR')
@@ -1037,6 +1065,8 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
             })
             .join('');
           const dummyTag = r._isDummy ? '<span class="dup-badge" style="background:#b99aff;">TEST</span>' : '';
+          const spotTag = r.registration_source === 'spot' ? '<span class="dup-badge dup-badge--warn">SPOT</span>' : '';
+          const simTag = visualSim ? `<span class="dup-badge">${esc(visualSim)}</span>` : '';
 
           return `
             <tr${dupRowCls}>
@@ -1044,7 +1074,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
                 <strong>${esc(r.registration_id)}</strong>
                 <span class="adm-timestamp">In: ${esc(formatStamp(r.created_at))}</span>
                 ${r.updated_at && r.updated_at !== r.created_at ? `<span class="adm-timestamp">Upd: ${esc(formatStamp(r.updated_at))}</span>` : ''}
-                ${dummyTag || dupBadges ? `<div class="dup-badge-wrap">${dummyTag}${dupBadges}</div>` : ''}
+                ${dummyTag || spotTag || simTag || dupBadges ? `<div class="dup-badge-wrap">${dummyTag}${spotTag}${simTag}${dupBadges}</div>` : ''}
               </td>
               ${isHead ? `<td>${esc(r.event_name || 'Paper Presentation')}</td>` : ''}
               <td>${esc(r.team_name || r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.college)}</small></td>
@@ -1059,6 +1089,7 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
               </td>
               <td>
                 <span class="${pillCls}">${esc(displayStatus)}</span>
+                ${bankCheck ? `<span class="${bankCls}" style="display:inline-block;margin-top:4px;font-size:9px;">${esc(bankCheck.label)}</span>` : ''}
                 ${r.rejection_reason ? `<span class="adm-reject-note">${esc(r.rejection_reason)}</span>` : ''}
               </td>
               <td>
@@ -1101,6 +1132,43 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
         if (sel) sel.value = '';
         renderRows();
       });
+    });
+
+    document.getElementById('adminSpotBtn')?.addEventListener('click', () => {
+      openSpotRegistrationModal({
+        events: EVENTS,
+        eventKeys: EVENT_KEYS,
+        autoCheckIn: true,
+        defaultSlug: role.eventSlug || '',
+        onSaved: () => {
+          showNbToast('Spot entry saved & checked in ✓');
+          if (!unsubLive) showDashboard();
+        },
+      });
+    });
+
+    document.getElementById('adminBankCsvInput')?.addEventListener('change', (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        bankMap = parseBankCsv(String(reader.result || ''));
+        showNbToast(`Matched locally against ${bankMap.size} bank UTRs (never uploaded)`);
+        renderDashboardFromRows(allLiveRows);
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('adminScanVisualBtn')?.addEventListener('click', async () => {
+      showNbToast('Scanning screenshots for visual edits…');
+      const pairs = await detectVisuallySimilarProofs(rows);
+      visualSimIds = new Map();
+      pairs.forEach((p) => {
+        visualSimIds.set(p.a.id, `Edited/Similar (${p.similarity}% vs ${p.b.regId})`);
+        visualSimIds.set(p.b.id, `Edited/Similar (${p.similarity}% vs ${p.a.regId})`);
+      });
+      showNbToast(pairs.length ? `Found ${pairs.length} visually similar screenshot pair(s)!` : 'No visually edited duplicates found ✓');
+      renderRows();
     });
 
     document.getElementById('adminQrScanBtn')?.addEventListener('click', () => {
