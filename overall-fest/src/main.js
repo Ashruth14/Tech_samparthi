@@ -11,6 +11,7 @@ import './styles/arena-polish.css';
 import './styles/cinema-hero.css';
 import './styles/spatial-experience.css';
 import './styles/solaris-cinema.css';
+import './styles/mobile-scroll-polish.css';
 import {
   getWhatsAppShareUrl,
   renderDigitalPassCanvas,
@@ -1480,6 +1481,11 @@ function route(isInitial = false) {
     window.scrollTo(0, 0);
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
+    cleanupScenes = initCinematicScenes({
+      onAccentMood: (mood) => spatialWorld?.setAccentMood(mood),
+      events: EVENTS,
+      getEventIcon,
+    });
     cleanupMobileTab = mountMobileTabBar({ mode: 'event', onNavigate: smoothScrollTo });
     const cEvSquash = initToggleSquash();
     const cEvCopy = initCopyPhoneToast();

@@ -6,6 +6,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+// Prevent jumpy progress resets when mobile browser address bars show/hide
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 let activeLenis = null;
 
@@ -152,73 +154,84 @@ export function initScrollSystem({ deferHero = false } = {}) {
     playHeroEntrance();
   }
 
-  // Animated counters on scroll
+  // Animated counters on scroll — REVERSIBLE (replays cleanly when revisited)
   const counters = Array.from(document.querySelectorAll('[data-count-to]'));
+  const counterTweens = new Map();
   const counterObs =
     'IntersectionObserver' in window
       ? new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
               const el = entry.target;
               const target = parseFloat(el.dataset.countTo || '0');
               const prefix = el.dataset.countPrefix || '';
               const suffix = el.dataset.countSuffix || '';
               const pad = parseInt(el.dataset.countPad || '0', 10);
-              const obj = { val: 0 };
-              if (reducedMotion) {
-                const formatted = pad ? String(Math.round(target)).padStart(pad, '0') : String(Math.round(target));
-                el.textContent = `${prefix}${formatted}${suffix}`;
-              } else {
-                gsap.to(obj, {
-                  val: target,
-                  duration: 2.0,
-                  ease: 'power2.out',
-                  onUpdate: () => {
-                    const n = Math.round(obj.val);
-                    const formatted = pad ? String(n).padStart(pad, '0') : String(n);
-                    el.textContent = `${prefix}${formatted}${suffix}`;
-                  },
-                });
+              const format = (val) => {
+                const n = Math.round(val);
+                return `${prefix}${pad ? String(n).padStart(pad, '0') : String(n)}${suffix}`;
+              };
+              if (entry.isIntersecting) {
+                counterTweens.get(el)?.kill();
+                if (reducedMotion) {
+                  el.textContent = format(target);
+                } else {
+                  const obj = { val: 0 };
+                  const tw = gsap.to(obj, {
+                    val: target,
+                    duration: 1.15,
+                    ease: 'power2.out',
+                    onUpdate: () => { el.textContent = format(obj.val); },
+                  });
+                  counterTweens.set(el, tw);
+                }
+              } else if (!reducedMotion) {
+                counterTweens.get(el)?.kill();
+                el.textContent = format(0);
               }
-              counterObs.unobserve(el);
             });
           },
-          { threshold: 0.35 }
+          { threshold: 0.25 }
         )
       : null;
   counters.forEach((el) => counterObs?.observe(el));
 
-  // Progressive reveal observer with staggered entrance
+  // Reversible reveal observer — NEVER permanently unobserves!
+  // Toggles .is-visible smoothly both entering (down/up) and exiting.
   const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
-  const toObserve = [];
+  document.documentElement.classList.add('js-anim');
   for (const el of revealEls) {
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.94) {
+    if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
       el.classList.add('is-visible');
-    } else {
-      toObserve.push(el);
     }
   }
-  document.documentElement.classList.add('js-anim');
 
   let observer = null;
   if ('IntersectionObserver' in window) {
     observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
+          entry.target.classList.toggle('is-visible', entry.isIntersecting);
         }
       },
-      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.04, rootMargin: '60px 0px -12px 0px' }
     );
-    toObserve.forEach((el) => observer.observe(el));
+    revealEls.forEach((el) => observer.observe(el));
   } else {
-    toObserve.forEach((el) => el.classList.add('is-visible'));
+    revealEls.forEach((el) => el.classList.add('is-visible'));
   }
+
+  // Debounced refresh on orientation change (portrait <-> landscape mobile)
+  let orientTimer = null;
+  const onOrientation = () => {
+    clearTimeout(orientTimer);
+    orientTimer = setTimeout(() => {
+      applyScrollTransforms();
+      ScrollTrigger.refresh();
+    }, 220);
+  };
+  window.addEventListener('orientationchange', onOrientation, { passive: true });
 
   // Horizontal draggable track enhancement for bento/showcase strips
   const dragCleanups = [];
@@ -257,9 +270,12 @@ export function initScrollSystem({ deferHero = false } = {}) {
   return () => {
     if (observer) observer.disconnect();
     if (counterObs) counterObs.disconnect();
+    counterTweens.forEach((tw) => tw?.kill?.());
+    clearTimeout(orientTimer);
     if (rafId !== null) window.cancelAnimationFrame(rafId);
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onScroll);
+    window.removeEventListener('orientationchange', onOrientation);
     dragCleanups.forEach((fn) => fn());
     ScrollTrigger.getAll().forEach((st) => st.kill());
     if (lenisRaf) gsap.ticker.remove(lenisRaf);

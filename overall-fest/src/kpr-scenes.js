@@ -1,16 +1,18 @@
 // ==========================================================================
-// TECH SAMPRATHI 2K27 — SOLARIS CINEMA MOTION & FLOATING POSTER ENGINE
-//  • Floating cursor-tracking Arena preview card in Index mode (lerped inertia)
-//  • Subtle scrubbed Hero poster depth glide on scroll
-//  • Arena hover shifts the WebGL molten glass lighting mood live
-//  • Matrix live hover dossier readout + self-drawing Timeline spine
-//  • Clean silent audioBridge hook (no audio added)
+// TECH SAMPRATHI 2K27 — CONTINUOUS REVERSIBLE SCROLL CHOREOGRAPHY
+// Every single animation is bound to live scroll progress via scrub (NO once: true!):
+//   • Scrolls forward smoothly going DOWN
+//   • Reverses naturally going UP
+//   • Works identically every time a user revisits any section
+//   • Mobile-calibrated travel distances (GPU transform + opacity only)
+//   • Floating cursor preview poster on desktop Index mode + shader mood shift
 // ==========================================================================
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { audioBridge } from './audio-bridge.js';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 const ARENA_MOODS = [
   { primary: '#ff3e1d', secondary: '#e5c27a' },
@@ -23,16 +25,76 @@ const ARENA_MOODS = [
   { primary: '#c9a14a', secondary: '#ff3e1d' },
 ];
 
+// Reusable reversible scroll-linked entrance helper (zero once: true)
+function scrubReveal(elements, triggers, { y = 28, scale = 0.985, opacityFrom = 0.12, start = 'top 96%', end = 'top 66%', scrub = 0.5 } = {}) {
+  const list = gsap.utils.toArray(elements);
+  list.forEach((el) => {
+    if (!el) return;
+    const tw = gsap.fromTo(
+      el,
+      { y, scale, opacity: opacityFrom },
+      {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: el,
+          start,
+          end,
+          scrub,
+          invalidateOnRefresh: true,
+        },
+      }
+    );
+    if (tw.scrollTrigger) triggers.push(tw.scrollTrigger);
+  });
+}
+
+// Re-binds continuous scrub triggers for dynamic lists (after filter/search/day switch)
+export function refreshDynamicScrollTriggers(selector, triggersOut = null) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) return [];
+  const isMobile = window.innerWidth < 768;
+  const created = [];
+  gsap.utils.toArray(selector).forEach((el) => {
+    ScrollTrigger.getAll().forEach((st) => {
+      if (st.trigger === el) st.kill();
+    });
+    const tw = gsap.fromTo(
+      el,
+      { y: isMobile ? 16 : 24, opacity: 0.18 },
+      {
+        y: 0,
+        opacity: 1,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 98%',
+          end: 'top 72%',
+          scrub: 0.45,
+          invalidateOnRefresh: true,
+        },
+      }
+    );
+    if (tw.scrollTrigger) {
+      created.push(tw.scrollTrigger);
+      if (triggersOut) triggersOut.push(tw.scrollTrigger);
+    }
+  });
+  ScrollTrigger.refresh();
+  return created;
+}
+
 export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {}) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMobile = window.innerWidth < 768;
   const isFine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const triggers = [];
   const cleanups = [];
 
-  document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-visible'));
-
   // Chapter state hook for future audio integration
-  ['events', 'matrix', 'schedule', 'contact', 'faq'].forEach((id) => {
+  ['events', 'schedule', 'faq'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     triggers.push(
@@ -46,22 +108,153 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
     );
   });
 
-  // Hero monumental title gentle scrubbed depth drift on scroll
-  const heroTitle = document.querySelector('.sc-poster');
-  const heroSec = document.querySelector('.sc-hero');
-  if (heroTitle && heroSec && !reducedMotion) {
-    const tw = gsap.to(heroTitle, {
-      yPercent: -14,
-      opacity: 0.25,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: heroSec,
-        start: 'top top',
-        end: 'bottom top',
-        scrub: 0.65,
-      },
+  if (!reducedMotion) {
+    // 1. CONTINUOUS REVERSIBLE HERO CHOREOGRAPHY (works scrolling down AND up!)
+    const heroSec = document.querySelector('.sc-hero');
+    const heroMeta = document.querySelector('.sc-meta-bar');
+    const heroPoster = document.querySelector('.sc-poster');
+    const heroDock = document.querySelector('.sc-hero__dock');
+    const heroTitle = document.querySelector('.sc-title');
+
+    if (heroSec) {
+      const heroTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: heroSec,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: isMobile ? 0.4 : 0.65,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (heroMeta) heroTl.to(heroMeta, { y: isMobile ? -14 : -26, opacity: 0.15, ease: 'none' }, 0);
+      if (heroPoster) heroTl.to(heroPoster, { yPercent: isMobile ? -8 : -16, scale: isMobile ? 0.96 : 0.93, opacity: 0.12, ease: 'none' }, 0);
+      if (heroTitle) heroTl.to(heroTitle, { letterSpacing: isMobile ? '0.02em' : '0.055em', ease: 'none' }, 0);
+      if (heroDock) heroTl.to(heroDock, { y: isMobile ? -10 : -18, opacity: 0.18, ease: 'none' }, 0);
+      if (heroTl.scrollTrigger) triggers.push(heroTl.scrollTrigger);
+    }
+
+    // 2. CONTINUOUS REVERSIBLE SECTION HEADERS (every act glides & reverses!)
+    scrubReveal('.section-header', triggers, {
+      y: isMobile ? 20 : 34,
+      scale: 0.985,
+      opacityFrom: 0.12,
+      start: 'top 95%',
+      end: 'top 62%',
+      scrub: 0.5,
     });
-    if (tw.scrollTrigger) triggers.push(tw.scrollTrigger);
+
+    // 3. CONTINUOUS REVERSIBLE ARENA ITEMS (works both Index & Grid!)
+    scrubReveal('.events-grid .event-card', triggers, {
+      y: isMobile ? 18 : 28,
+      scale: 0.985,
+      opacityFrom: 0.18,
+      start: 'top 97%',
+      end: 'top 72%',
+      scrub: 0.45,
+    });
+
+    // 4. SELF-DRAWING TIMELINE SPINE (continuously fills down & empties up!)
+    const spineFill = document.getElementById('spTimelineSpineFill');
+    const spineWrap = document.querySelector('.sp-timeline-spine-wrap');
+    if (spineFill && spineWrap) {
+      const tw = gsap.fromTo(
+        spineFill,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: spineWrap,
+            start: 'top 78%',
+            end: 'bottom 64%',
+            scrub: 0.35,
+            invalidateOnRefresh: true,
+          },
+        }
+      );
+      if (tw.scrollTrigger) triggers.push(tw.scrollTrigger);
+    }
+
+    // 5. CONTINUOUS REVERSIBLE SCHEDULE & FAQ ROWS
+    scrubReveal('.sc-tl-item', triggers, {
+      y: isMobile ? 16 : 24,
+      scale: 0.99,
+      opacityFrom: 0.2,
+      start: 'top 96%',
+      end: 'top 74%',
+      scrub: 0.45,
+    });
+
+    scrubReveal('.ts-faq-item', triggers, {
+      y: isMobile ? 14 : 22,
+      scale: 0.99,
+      opacityFrom: 0.2,
+      start: 'top 96%',
+      end: 'top 76%',
+      scrub: 0.45,
+    });
+
+    // 6. EVENT DETAIL PAGES (continuous reversible cards & panels)
+    scrubReveal('.metric-cell, .round-card, .hero-panel', triggers, {
+      y: isMobile ? 16 : 26,
+      scale: 0.98,
+      opacityFrom: 0.18,
+      start: 'top 95%',
+      end: 'top 68%',
+      scrub: 0.5,
+    });
+
+    // 7. CLOSING FINALE (dramatic continuous reversible arrival & retreat!)
+    const finaleTitle = document.querySelector('.sp-finale__title');
+    if (finaleTitle) {
+      const tw = gsap.fromTo(
+        finaleTitle,
+        { y: isMobile ? 22 : 42, scale: 0.92, opacity: 0.18 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '.sp-finale',
+            start: 'top 95%',
+            end: 'top 46%',
+            scrub: 0.55,
+            invalidateOnRefresh: true,
+          },
+        }
+      );
+      if (tw.scrollTrigger) triggers.push(tw.scrollTrigger);
+    }
+
+    // Re-bind dynamic schedule rows whenever Day / Slot tab switches
+    const schedSection = document.getElementById('schedule');
+    if (schedSection) {
+      const onSchedClick = (e) => {
+        if (e.target.closest('[data-day-tab], [data-slot-filter], .sc-tl-head')) {
+          setTimeout(() => {
+            refreshDynamicScrollTriggers('.sc-tl-item', triggers);
+          }, 80);
+        }
+      };
+      schedSection.addEventListener('click', onSchedClick);
+      cleanups.push(() => schedSection.removeEventListener('click', onSchedClick));
+    }
+
+    // Re-bind Arena rows whenever filter or Index/Grid view changes
+    const eventsSection = document.getElementById('events');
+    if (eventsSection) {
+      const onEventsClick = (e) => {
+        if (e.target.closest('.filter-pill, [data-arena-view]')) {
+          setTimeout(() => {
+            refreshDynamicScrollTriggers('.events-grid .event-card', triggers);
+          }, 80);
+        }
+      };
+      eventsSection.addEventListener('click', onEventsClick);
+      cleanups.push(() => eventsSection.removeEventListener('click', onEventsClick));
+    }
   }
 
   // Floating cursor-following preview poster (Desktop Index Mode only)
@@ -134,7 +327,6 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
       const idx = Array.from(grid.querySelectorAll('.event-card')).indexOf(card);
       if (idx >= 0 && onAccentMood) onAccentMood(ARENA_MOODS[idx % ARENA_MOODS.length]);
 
-      // Only show floating poster in Index Mode
       if (!grid.classList.contains('is-index-mode')) {
         previewActive = false;
         preview.classList.remove('is-visible');
@@ -173,42 +365,6 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
       if (pRaf) cancelAnimationFrame(pRaf);
       preview?.remove();
     });
-  }
-
-  // Matrix Live Hover Dossier Readout
-  const matrixReadout = document.getElementById('spMatrixReadout');
-  const matrixBody = document.querySelector('.matrix-table tbody');
-  if (matrixReadout && matrixBody) {
-    const onRowOver = (e) => {
-      const tr = e.target.closest('tr');
-      if (!tr) return;
-      const cells = tr.querySelectorAll('td');
-      if (cells.length < 5) return;
-      matrixReadout.innerHTML = `<span>ACTIVE TRACK</span> <strong>${cells[0].textContent.trim()} // ${cells[1].textContent.trim()}</strong> <span>· ${cells[2].textContent.trim()} · ${cells[3].textContent.trim()}</span>`;
-    };
-    matrixBody.addEventListener('pointerover', onRowOver);
-    cleanups.push(() => matrixBody.removeEventListener('pointerover', onRowOver));
-  }
-
-  // Self-Drawing Timeline Spine Scrubbed by Scroll
-  const spineFill = document.getElementById('spTimelineSpineFill');
-  const spineWrap = document.querySelector('.sp-timeline-spine-wrap');
-  if (spineFill && spineWrap && !reducedMotion) {
-    const tw = gsap.fromTo(
-      spineFill,
-      { scaleY: 0 },
-      {
-        scaleY: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: spineWrap,
-          start: 'top 76%',
-          end: 'bottom 68%',
-          scrub: 0.4,
-        },
-      }
-    );
-    if (tw.scrollTrigger) triggers.push(tw.scrollTrigger);
   }
 
   ScrollTrigger.refresh();

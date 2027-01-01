@@ -1,0 +1,232 @@
+/* ==========================================================================
+   TECH SAMPRATHI 2K27 — FULL 6-BREAKPOINT MOBILE & MOTION POLISH LAYER
+   Preserves 100% of Solaris Cinema visual identity while guaranteeing:
+     • Zero horizontal overflow (320px -> 1920px+)
+     • Minimum 44px touch targets on mobile/tablet
+     • Lightweight mobile blur for buttery 60fps on mid-range Android phones
+     • Reversible smooth [data-reveal] transitions without JS-conflict lag
+     • Portrait & landscape safe viewport handling (100dvh / 100svh)
+   ========================================================================== */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Smooth reversible reveal transitions (works entering AND exiting!) */
+.js-anim [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.js-anim [data-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Small & Standard Mobile: 320px–600px */
+@media (max-width: 600px) {
+  /* Minimum 44px touch targets across every mobile control */
+  .btn,
+  .sound-mini-btn,
+  .filter-pill,
+  .sc-view-btn,
+  .sc-slot-pill,
+  .sc-save-btn,
+  .ts-day-tab,
+  .event-card__wa-btn,
+  .event-card__quick-btn,
+  .event-card__arrow,
+  .sc-tl-chev,
+  .mobile-drawer .nav-link,
+  .sc-cta-main,
+  .sc-cta-link,
+  .menu-toggle {
+    min-height: 44px !important;
+  }
+
+  .event-card__arrow,
+  .menu-toggle {
+    min-width: 44px !important;
+  }
+
+  /* Safe dynamic viewport heights for mobile address-bar resizing */
+  .sc-hero {
+    min-height: calc(100dvh - 64px) !important;
+    min-height: calc(100svh - 64px) !important;
+    padding-top: 18px !important;
+  }
+
+  .sc-meta-bar {
+    font-size: 9.5px !important;
+    letter-spacing: 0.1em !important;
+    gap: 4px 12px !important;
+  }
+
+  .sc-title {
+    font-size: clamp(46px, 16.5vw, 76px) !important;
+    line-height: 0.86 !important;
+    word-break: break-word;
+  }
+
+  .sc-title__serif {
+    font-size: clamp(22px, 7.2vw, 34px) !important;
+  }
+
+  .sc-hero__actions {
+    width: 100% !important;
+    gap: 10px 16px !important;
+  }
+
+  .sc-cta-main {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  /* Lighter blur for silky 60fps on mid-range Android devices */
+  .navbar__inner,
+  .event-card,
+  .card,
+  .round-card,
+  .form-panel,
+  .sc-tl-card,
+  .ts-faq-item,
+  .nb-modal {
+    backdrop-filter: blur(12px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+  }
+
+  /* Clean mobile Arena view & filter controls */
+  .sc-view-controls {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .sc-view-right {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+  .sc-view-toggle {
+    flex-shrink: 0 !important;
+  }
+  .filter-pills.has-pill-glider {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .filter-pills.has-pill-glider::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Prevent card overlap & text clipping on 320px–375px */
+  .events-grid.is-index-mode .event-card__title {
+    font-size: clamp(26px, 9.2vw, 38px) !important;
+  }
+  .events-grid.is-index-mode .event-card__foot {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  /* Schedule mobile readability */
+  .sc-sched-bar .ts-day-tabs {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .sc-sched-bar .ts-day-tab {
+    font-size: 11px !important;
+    padding: 8px 6px !important;
+    text-align: center !important;
+  }
+
+  /* FAQ & Finale scaling */
+  .ts-faq-q {
+    font-size: 15px !important;
+    padding: 16px 16px !important;
+    min-height: 48px !important;
+  }
+  .sp-finale__title {
+    font-size: clamp(44px, 14vw, 72px) !important;
+  }
+}
+
+/* Ultra-narrow phones: 320px–375px */
+@media (max-width: 375px) {
+  .container {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+  .brand-mark {
+    font-size: 11.5px !important;
+  }
+  .brand-mark__pill {
+    display: none !important;
+  }
+  .sc-title {
+    font-size: clamp(42px, 15.8vw, 56px) !important;
+  }
+  .sc-tl-controls {
+    gap: 6px !important;
+  }
+}
+
+/* Tablets: 601px–1024px */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .events-grid:not(.is-index-mode) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .sc-hero__dock {
+    grid-template-columns: 1fr !important;
+    gap: 20px !important;
+  }
+  .sc-title {
+    font-size: clamp(68px, 14vw, 132px) !important;
+  }
+  .filter-pill,
+  .sc-slot-pill,
+  .ts-day-tab {
+    min-height: 44px !important;
+  }
+}
+
+/* Laptops: 1025px–1440px */
+@media (min-width: 1025px) and (max-width: 1440px) {
+  .sc-title {
+    font-size: clamp(112px, 14.5vw, 200px) !important;
+  }
+}
+
+/* Large Desktops: 1441px+ */
+@media (min-width: 1441px) {
+  .container {
+    max-width: 1360px;
+  }
+}
+
+/* Mobile Landscape Orientation */
+@media (max-width: 920px) and (max-height: 520px) and (orientation: landscape) {
+  .sc-hero {
+    min-height: auto !important;
+    padding: 20px 0 18px !important;
+  }
+  .sc-title {
+    font-size: clamp(42px, 10vw, 68px) !important;
+  }
+  .sc-poster {
+    padding: 10px 0 !important;
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .js-anim [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .sc-ticker__track {
+    animation: none !important;
+  }
+}
