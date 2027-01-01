@@ -38,7 +38,11 @@ export function getCurrentAdminEmail() {
   if (isFirebaseConfigured && auth?.currentUser?.email) {
     return auth.currentUser.email;
   }
-  return sessionStorage.getItem(ADMIN_EMAIL_KEY) || '';
+  try {
+    return sessionStorage.getItem(ADMIN_EMAIL_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
 function readLocalStore() {
@@ -88,14 +92,36 @@ async function computeProofHash(str) {
 }
 
 // Wait briefly for Firebase Auth to restore persisted session on reload
+// Includes a 2.5s safety timeout so restricted mobile/in-app browsers never hang on "Checking session…"
 function waitForFirebaseUser() {
   return new Promise((resolve) => {
     if (!auth) return resolve(null);
     if (auth.currentUser) return resolve(auth.currentUser);
-    const unsub = onAuthStateChanged(auth, (user) => {
-      unsub();
-      resolve(user);
-    });
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(auth.currentUser || null);
+      }
+    }, 2500);
+    const unsub = onAuthStateChanged(
+      auth,
+      (user) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          unsub();
+          resolve(user);
+        }
+      },
+      () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(null);
+        }
+      }
+    );
   });
 }
 
@@ -216,7 +242,7 @@ export async function adminSignIn(email, password, supabase = null) {
   if (isFirebaseConfigured && auth) {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     const em = cred.user?.email || email;
-    sessionStorage.setItem(ADMIN_EMAIL_KEY, em);
+    try { sessionStorage.setItem(ADMIN_EMAIL_KEY, em); } catch { /* ignore private mode */ }
     return { mode: 'firebase', email: em };
   }
 
@@ -291,16 +317,17 @@ export async function fetchAllRegistrations(supabase = null) {
   const seenIds = new Set();
 
   // 1) Firebase Firestore rows (when configured & signed in)
+  // Fetch full collection and sort client-side so docs missing created_at are never dropped.
   if (isFirebaseConfigured && db && auth) {
     const user = await waitForFirebaseUser();
     if (user) {
-      const q = query(collection(db, 'registrations'), orderBy('created_at', 'desc'));
-      const snap = await getDocs(q);
+      const snap = await getDocs(collection(db, 'registrations'));
       snap.forEach((docSnap) => {
         const data = docSnap.data();
         combined.push({ id: docSnap.id, ...data, _source: 'firebase' });
         if (data.registration_id) seenIds.add(data.registration_id);
       });
+      combined.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       return combined;
     }
   }
@@ -359,14 +386,14 @@ export async function fetchAllRegistrations(supabase = null) {
 
 export function subscribeRegistrations(onUpdate) {
   if (!isFirebaseConfigured || !db || !auth?.currentUser) return () => {};
-  const q = query(collection(db, 'registrations'), orderBy('created_at', 'desc'));
   return onSnapshot(
-    q,
+    collection(db, 'registrations'),
     (snap) => {
       const list = [];
       snap.forEach((docSnap) => {
         list.push({ id: docSnap.id, ...docSnap.data(), _source: 'firebase' });
       });
+      list.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       onUpdate(list);
     },
     (err) => {

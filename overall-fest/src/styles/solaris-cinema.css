@@ -1560,3 +1560,214 @@ textarea::placeholder {
     padding-right: 18px;
   }
 }
+
+/* ==========================================================================
+   MOBILE-FIRST ADMIN CONSOLE & SILKY GLIDE ANIMATIONS (<= 768px)
+   Transforms the wide desktop table into swipeable touch-friendly cards with
+   smooth inertial scrolling, crisp spacing, and zero horizontal overflow!
+   ========================================================================== */
+@keyframes admCardGlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.admin-table tbody tr {
+  animation: admCardGlide 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.adm-event-strip {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.adm-event-strip::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  html,
+  body {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-page {
+    padding: 18px 0 96px !important;
+  }
+
+  .admin-login-card {
+    max-width: 100% !important;
+    margin: 24px auto !important;
+    padding: 24px 18px !important;
+    border-radius: 14px !important;
+  }
+
+  .admin-dash-head > div:last-child {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .admin-dash-head > div:last-child .btn,
+  .admin-dash-head > div:last-child label.btn {
+    width: 100% !important;
+    min-height: 42px !important;
+    justify-content: center !important;
+    text-align: center !important;
+    font-size: 10.5px !important;
+    padding: 8px 10px !important;
+  }
+
+  /* Smooth swipeable event-count strip */
+  .adm-event-strip {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    padding-bottom: 6px !important;
+    scroll-snap-type: x proximity;
+  }
+  .adm-event-pill {
+    flex-shrink: 0 !important;
+    scroll-snap-align: start;
+    white-space: nowrap !important;
+    min-height: 38px !important;
+  }
+
+  /* Convert wide table into native gliding mobile registration cards */
+  .table-wrap {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .admin-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    display: block !important;
+  }
+  .admin-table thead {
+    display: none !important;
+  }
+  .admin-table tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+  }
+  .admin-table tbody tr {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 16px !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--sc-line-strong) !important;
+    background: var(--sc-surface) !important;
+    backdrop-filter: blur(20px) !important;
+    gap: 2px !important;
+  }
+  .admin-table tbody tr.is-duplicate-row {
+    border-color: var(--sc-vermilion) !important;
+    background: rgba(255, 62, 29, 0.12) !important;
+  }
+  .admin-table tbody td {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    padding: 8px 0 !important;
+    border-bottom: 1px solid var(--sc-line) !important;
+    text-align: right !important;
+    font-size: 13.5px !important;
+    width: 100% !important;
+  }
+  .admin-table tbody td::before {
+    content: attr(data-label);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sc-champagne);
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .admin-table tbody td[data-label="Reg ID"] {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    padding-top: 2px !important;
+  }
+  .admin-table tbody td[data-label="Reg ID"]::before {
+    display: none !important;
+  }
+  .admin-table tbody td[data-label="Actions"] {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    border-bottom: 0 !important;
+    padding-bottom: 2px !important;
+    padding-top: 12px !important;
+  }
+  .admin-table tbody td[data-label="Actions"]::before {
+    margin-bottom: 6px;
+  }
+  .adm-actions-wrap {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .adm-actions-wrap .btn {
+    min-height: 40px !important;
+    justify-content: center !important;
+    font-size: 10.5px !important;
+    padding: 6px 8px !important;
+  }
+  .adm-checkin-btn {
+    min-height: 36px !important;
+    padding: 6px 14px !important;
+    font-size: 10.5px !important;
+  }
+
+  /* Smooth announcement bar control on phone */
+  .adm-announce-control {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .adm-announce-control .btn {
+    width: 100% !important;
+    min-height: 42px !important;
+    justify-content: center !important;
+  }
+
+  /* Ensure touch devices glide smoothly on all scrollable drawers/modals */
+  .nb-modal,
+  .modal__box,
+  .events-grid,
+  .sc-slot-pills {
+    -webkit-overflow-scrolling: touch;
+  }
+  .sc-slot-pills {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    width: 100% !important;
+    padding-bottom: 4px !important;
+    scrollbar-width: none;
+  }
+  .sc-slot-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .sc-slot-pill {
+    flex-shrink: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-table tbody tr {
+    animation: none !important;
+  }
+}

@@ -216,7 +216,8 @@ export function renderAdminShell({ mastheadHTML, footerHTML, subtitle }) {
           <span class="brand-mark__pill">2K27 // ADMIN</span>
         </a>
         <div class="nav-actions">
-          <a class="btn btn--outline btn--sm" href="#">← Back to Website</a>
+          <button type="button" class="sound-mini-btn theme-toggle-btn" data-theme-toggle aria-pressed="true">☀ LIGHT</button>
+          <a class="btn btn--outline btn--sm" href="#">← Website</a>
         </div>
       </div>
     </nav>
@@ -1070,34 +1071,34 @@ export async function mountAdminPage({ supabase = null, showEventFilter = true }
 
           return `
             <tr${dupRowCls}>
-              <td>
+              <td data-label="Reg ID">
                 <strong>${esc(r.registration_id)}</strong>
                 <span class="adm-timestamp">In: ${esc(formatStamp(r.created_at))}</span>
                 ${r.updated_at && r.updated_at !== r.created_at ? `<span class="adm-timestamp">Upd: ${esc(formatStamp(r.updated_at))}</span>` : ''}
                 ${dummyTag || spotTag || simTag || dupBadges ? `<div class="dup-badge-wrap">${dummyTag}${spotTag}${simTag}${dupBadges}</div>` : ''}
               </td>
-              ${isHead ? `<td>${esc(r.event_name || 'Paper Presentation')}</td>` : ''}
-              <td>${esc(r.team_name || r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.college)}</small></td>
-              <td>${esc(r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.leader_mobile)}</small></td>
-              <td><code>${esc(r.utr || '—')}</code></td>
-              <td>
+              ${isHead ? `<td data-label="Event">${esc(r.event_name || 'Paper Presentation')}</td>` : ''}
+              <td data-label="Team / College">${esc(r.team_name || r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.college)}</small></td>
+              <td data-label="Leader">${esc(r.leader_name)}<br><small style="color:var(--ink-muted)">${esc(r.leader_mobile)}</small></td>
+              <td data-label="UTR"><code>${esc(r.utr || '—')}</code></td>
+              <td data-label="Proof">
                 ${
                   hasProof
                     ? `<button type="button" class="btn btn--outline btn--sm" data-proof-id="${esc(r.id)}">View</button>`
                     : `<span style="color: var(--ink-muted); font-size: 12px;">—</span>`
                 }
               </td>
-              <td>
+              <td data-label="Payment">
                 <span class="${pillCls}">${esc(displayStatus)}</span>
                 ${bankCheck ? `<span class="${bankCls}" style="display:inline-block;margin-top:4px;font-size:9px;">${esc(bankCheck.label)}</span>` : ''}
                 ${r.rejection_reason ? `<span class="adm-reject-note">${esc(r.rejection_reason)}</span>` : ''}
               </td>
-              <td>
+              <td data-label="Check-In">
                 <button type="button" class="adm-checkin-btn${r.checked_in ? ' is-checked' : ''}" data-checkin-id="${esc(r.id)}">
                   ${r.checked_in ? '✓ In' : 'Check In'}
                 </button>
               </td>
-              <td>
+              <td data-label="Actions">
                 <div class="adm-actions-wrap">
                   <button type="button" class="btn btn--outline btn--sm" data-details-id="${esc(r.id)}">Details</button>
                   <button type="button" class="btn btn--primary btn--sm" data-status="UPI" data-row-id="${esc(r.id)}">UPI</button>

@@ -1463,6 +1463,13 @@ function route(isInitial = false) {
     cleanupScroll = initScrollSystem({ deferHero });
     cleanupCursor = initCustomCursor();
     cleanupMobileTab = mountMobileTabBar({ mode: 'admin', onNavigate: smoothScrollTo });
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.textContent = getCurrentTheme() === 'dark' ? '☀ LIGHT' : '☾ DARK';
+      btn.setAttribute('aria-pressed', String(getCurrentTheme() === 'dark'));
+      btn.addEventListener('click', () => {
+        applyTheme(getCurrentTheme() === 'dark' ? 'light' : 'dark');
+      });
+    });
     return;
   }
 
