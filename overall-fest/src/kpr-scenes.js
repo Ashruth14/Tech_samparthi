@@ -26,7 +26,7 @@ const ARENA_MOODS = [
 ];
 
 // Reusable reversible scroll-linked entrance helper (zero once: true)
-function scrubReveal(elements, triggers, { y = 28, scale = 0.985, opacityFrom = 0.12, start = 'top 96%', end = 'top 66%', scrub = 0.5 } = {}) {
+function scrubReveal(elements, triggers, { y = 38, scale = 0.975, opacityFrom = 0.08, start = 'top 98%', end = 'top 52%', scrub = 1.35 } = {}) {
   const list = gsap.utils.toArray(elements);
   list.forEach((el) => {
     if (!el) return;
@@ -71,8 +71,8 @@ export function refreshDynamicScrollTriggers(selector, triggersOut = null) {
         scrollTrigger: {
           trigger: el,
           start: 'top 98%',
-          end: 'top 72%',
-          scrub: 0.45,
+          end: 'top 58%',
+          scrub: 1.25,
           invalidateOnRefresh: true,
         },
       }
@@ -122,7 +122,7 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
           trigger: heroSec,
           start: 'top top',
           end: 'bottom top',
-          scrub: isMobile ? 0.4 : 0.65,
+          scrub: isMobile ? 0.9 : 1.4,
           invalidateOnRefresh: true,
         },
       });
@@ -134,24 +134,24 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
       if (heroTl.scrollTrigger) triggers.push(heroTl.scrollTrigger);
     }
 
-    // 2. CONTINUOUS REVERSIBLE SECTION HEADERS (every act glides & reverses!)
+    // 2. CONTINUOUS REVERSIBLE SECTION HEADERS (weighted, silky glide)
     scrubReveal('.section-header', triggers, {
-      y: isMobile ? 20 : 34,
-      scale: 0.985,
-      opacityFrom: 0.12,
-      start: 'top 95%',
-      end: 'top 62%',
-      scrub: 0.5,
+      y: isMobile ? 24 : 44,
+      scale: 0.975,
+      opacityFrom: 0.08,
+      start: 'top 97%',
+      end: 'top 52%',
+      scrub: isMobile ? 0.9 : 1.35,
     });
 
     // 3. CONTINUOUS REVERSIBLE ARENA ITEMS (works both Index & Grid!)
     scrubReveal('.events-grid .event-card', triggers, {
-      y: isMobile ? 18 : 28,
-      scale: 0.985,
-      opacityFrom: 0.18,
-      start: 'top 97%',
-      end: 'top 72%',
-      scrub: 0.45,
+      y: isMobile ? 22 : 36,
+      scale: 0.98,
+      opacityFrom: 0.12,
+      start: 'top 98%',
+      end: 'top 58%',
+      scrub: isMobile ? 0.85 : 1.25,
     });
 
     // 4. SELF-DRAWING TIMELINE SPINE (continuously fills down & empties up!)
@@ -166,9 +166,9 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
           ease: 'none',
           scrollTrigger: {
             trigger: spineWrap,
-            start: 'top 78%',
-            end: 'bottom 64%',
-            scrub: 0.35,
+            start: 'top 80%',
+            end: 'bottom 58%',
+            scrub: isMobile ? 0.8 : 1.15,
             invalidateOnRefresh: true,
           },
         }
@@ -178,31 +178,31 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
 
     // 5. CONTINUOUS REVERSIBLE SCHEDULE & FAQ ROWS
     scrubReveal('.sc-tl-item', triggers, {
-      y: isMobile ? 16 : 24,
-      scale: 0.99,
-      opacityFrom: 0.2,
-      start: 'top 96%',
-      end: 'top 74%',
-      scrub: 0.45,
+      y: isMobile ? 20 : 32,
+      scale: 0.985,
+      opacityFrom: 0.14,
+      start: 'top 98%',
+      end: 'top 60%',
+      scrub: isMobile ? 0.85 : 1.2,
     });
 
     scrubReveal('.ts-faq-item', triggers, {
-      y: isMobile ? 14 : 22,
-      scale: 0.99,
-      opacityFrom: 0.2,
-      start: 'top 96%',
-      end: 'top 76%',
-      scrub: 0.45,
+      y: isMobile ? 18 : 28,
+      scale: 0.985,
+      opacityFrom: 0.14,
+      start: 'top 98%',
+      end: 'top 62%',
+      scrub: isMobile ? 0.85 : 1.2,
     });
 
     // 6. EVENT DETAIL PAGES (continuous reversible cards & panels)
     scrubReveal('.metric-cell, .round-card, .hero-panel', triggers, {
-      y: isMobile ? 16 : 26,
-      scale: 0.98,
-      opacityFrom: 0.18,
-      start: 'top 95%',
-      end: 'top 68%',
-      scrub: 0.5,
+      y: isMobile ? 20 : 32,
+      scale: 0.975,
+      opacityFrom: 0.14,
+      start: 'top 97%',
+      end: 'top 56%',
+      scrub: isMobile ? 0.85 : 1.25,
     });
 
     // 7. CLOSING FINALE (dramatic continuous reversible arrival & retreat!)
@@ -210,7 +210,7 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
     if (finaleTitle) {
       const tw = gsap.fromTo(
         finaleTitle,
-        { y: isMobile ? 22 : 42, scale: 0.92, opacity: 0.18 },
+        { y: isMobile ? 26 : 52, scale: 0.9, opacity: 0.12 },
         {
           y: 0,
           scale: 1,
@@ -218,9 +218,9 @@ export function initCinematicScenes({ onAccentMood, events, getEventIcon } = {})
           ease: 'power2.out',
           scrollTrigger: {
             trigger: '.sp-finale',
-            start: 'top 95%',
-            end: 'top 46%',
-            scrub: 0.55,
+            start: 'top 96%',
+            end: 'top 40%',
+            scrub: isMobile ? 0.9 : 1.4,
             invalidateOnRefresh: true,
           },
         }

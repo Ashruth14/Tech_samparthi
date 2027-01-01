@@ -59,7 +59,7 @@ const FRAG = `
     return v;
   }
 
-  float surface(vec2 p, float t) {
+  vec3 surfaceDetail(vec2 p, float t) {
     vec2 q = vec2(
       fbm(p + vec2(0.0, 0.0) + t * 0.65),
       fbm(p + vec2(4.2, 2.7) - t * 0.45)
@@ -68,7 +68,11 @@ const FRAG = `
       fbm(p + 1.85 * q + vec2(1.7, 9.2) + t * 0.38),
       fbm(p + 1.85 * q + vec2(8.3, 2.8) - t * 0.30)
     );
-    return fbm(p + 2.05 * r);
+    return vec3(fbm(p + 2.05 * r), q.x, r.y);
+  }
+
+  float surface(vec2 p, float t) {
+    return surfaceDetail(p, t).x;
   }
 
   void main() {
@@ -92,7 +96,8 @@ const FRAG = `
 
     // Slight RGB optical dispersion along cursor wake (like cinema anamorphic glass)
     float disp = 0.012 * wake;
-    float hC = surface(qPos, t);
+    vec3 surfC = surfaceDetail(qPos, t);
+    float hC = surfC.x;
     float hR = surface(qPos + vec2(disp, 0.0), t);
     float hB = surface(qPos - vec2(disp, 0.0), t);
 
@@ -115,28 +120,33 @@ const FRAG = `
     float ridgeB = pow(smoothstep(0.50, 0.76, hB), 2.4);
     float anamorphicBeam = exp(-pow((p.y - m.y * 0.42 + sin(p.x * 2.0 + t) * 0.08) * 3.8, 2.0)) * (0.28 + 0.35 * (1.0 - smoothstep(0.0, 0.85, uScroll)));
 
-    // -------- DARK CINEMA PALETTE (Primary) --------
-    vec3 cVoid = vec3(0.036, 0.036, 0.044);     // #09090B deep cinema carbon
-    vec3 cSlate = vec3(0.082, 0.082, 0.098);    // #151519 smoked slate
-    vec3 dCol = mix(cVoid, cSlate, smoothstep(0.18, 0.82, hC) * 0.82 + diff * 0.25);
+    // -------- DARK CINEMA PALETTE (Rich, luminous floating molten glass!) --------
+    vec3 cVoid = vec3(0.048, 0.048, 0.062);     // #0C0C10 smoked cinema carbon
+    vec3 cSlate = vec3(0.145, 0.140, 0.168);    // #25242B sculpted slate folds
+    vec3 dCol = mix(cVoid, cSlate, smoothstep(0.16, 0.80, hC) * 0.88 + diff * 0.34);
 
-    // Sculpted molten vermilion & champagne light veins with subtle prism edge
+    // Broad glowing silky clouds/veins clearly visible in Dark Mode (never hidden!)
+    float broadGlowA = smoothstep(0.32, 0.88, surfC.y);
+    float broadGlowB = smoothstep(0.36, 0.90, surfC.z);
     vec3 ridgeCol = vec3(
-      dot(uAccentA, vec3(ridgeR, ridge * 0.1, ridgeB * 0.05)),
-      uAccentA.g * ridge * 0.78 + uAccentB.g * ridge * 0.42,
-      uAccentB.b * ridgeB * 0.85
+      dot(uAccentA, vec3(ridgeR, ridge * 0.14, ridgeB * 0.06)),
+      uAccentA.g * ridge * 0.85 + uAccentB.g * ridge * 0.48,
+      uAccentB.b * ridgeB * 0.92
     );
-    dCol += ridgeCol * (0.68 + wake * 0.45);
-    dCol += uAccentA * anamorphicBeam * 0.18;
-    dCol += uAccentB * rim * 0.22;
-    dCol += mix(uAccentB, vec3(1.0, 0.96, 0.90), 0.55) * spec * 0.42;
+    dCol += uAccentA * broadGlowA * 0.22;
+    dCol += uAccentB * broadGlowB * 0.18;
+    dCol += ridgeCol * (0.95 + wake * 0.55);
+    dCol += uAccentA * anamorphicBeam * 0.34;
+    dCol += uAccentB * rim * 0.36;
+    dCol += mix(uAccentB, vec3(1.0, 0.96, 0.90), 0.55) * spec * 0.58;
+    dCol += mix(uAccentA, uAccentB, 0.5) * wake * 0.24;
 
-    // Gentle vignette focusing attention on hero typography
-    float vig = 1.0 - smoothstep(0.32, 1.38, length(p * vec2(0.85, 1.0)));
-    dCol *= mix(0.68, 1.05, vig);
+    // Gentle vignette keeping floating molten folds alive edge-to-edge
+    float vig = 1.0 - smoothstep(0.45, 1.48, length(p * vec2(0.85, 1.0)));
+    dCol *= mix(0.80, 1.08, vig);
 
-    // Dim slightly behind text-dense lower sections for effortless readability
-    float readFade = mix(1.0, 0.62, smoothstep(0.18, 0.65, uScroll));
+    // Keep rich atmospheric motion visible behind ALL lower sections too
+    float readFade = mix(1.0, 0.84, smoothstep(0.18, 0.72, uScroll));
     dCol *= readFade;
 
     // -------- ARCHIVAL LIGHT PALETTE (Optional Toggle) --------
@@ -270,8 +280,8 @@ export function mountCinematicStage() {
 
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const sTarget = Math.max(0, Math.min(1, window.scrollY / maxScroll));
-    scrollSmooth += (sTarget - scrollSmooth) * 0.065;
-    lightSmooth += (lightTarget - lightSmooth) * 0.08;
+    scrollSmooth += (sTarget - scrollSmooth) * 0.045;
+    lightSmooth += (lightTarget - lightSmooth) * 0.07;
 
     mat.uniforms.uAccentA.value.lerp(targetA, 0.05);
     mat.uniforms.uAccentB.value.lerp(targetB, 0.05);
